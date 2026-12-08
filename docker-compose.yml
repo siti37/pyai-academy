@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pyai-academy-postgres
+    environment:
+      POSTGRES_DB: pyai_academy
+      POSTGRES_USER: pyai_user
+      POSTGRES_PASSWORD: pyai_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - pyai_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pyai_user -d pyai_academy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pyai_pgdata:

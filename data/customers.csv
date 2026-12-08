@@ -1,0 +1,13 @@
+order_id,customer_tier,delivery_days
+1001,gold,1
+1002,silver,2
+1003,bronze,2
+1004,silver,4
+1005,gold,1
+1006,bronze,5
+1007,gold,2
+1008,bronze,4
+1009,gold,1
+1010,silver,5
+1011,gold,1
+1012,bronze,3
