@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: pyai-academy
+    runtime: docker
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pyai-academy-db
+          property: connectionString
+      - key: DB_ENCRYPTION_KEY
+        generateValue: true
+
+databases:
+  - name: pyai-academy-db
+    plan: free
+    databaseName: pyai_academy
+    user: pyai_user

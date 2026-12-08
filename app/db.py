@@ -1,4 +1,4 @@
-"""Слой работы с PostgreSQL для Личного кабинета и синхронизации прогресса ученика."""
+"""Слой работы с зашифрованной PostgreSQL (AES-256-GCM) для Личного кабинета ученика."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from typing import Any
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+
+from app.crypto import blind_index, decrypt_text, encrypt_text, encryption_info, hash_session_token
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
@@ -48,7 +50,7 @@ def close_pool() -> None:
 
 
 def init_db() -> dict[str, Any]:
-    """Инициализирует схему PostgreSQL (идемпотентно) и возвращает статус подключения."""
+    """Инициализирует зашифрованную схему PostgreSQL (идемпотентно) и возвращает статус."""
     schema_sql = (Path(__file__).resolve().parent / "schema.sql").read_text(encoding="utf-8")
     pool = get_pool()
     with pool.connection() as conn:
@@ -61,6 +63,7 @@ def init_db() -> dict[str, Any]:
         "connected": True,
         "database": info["db"] if info else "pyai_academy",
         "version": (info["ver"].split(",")[0] if info and info.get("ver") else "PostgreSQL"),
+        "encryption": encryption_info(),
     }
 
 
@@ -75,9 +78,16 @@ def get_db_status() -> dict[str, Any]:
             "connected": True,
             "database": info["db"] if info else "pyai_academy",
             "version": (info["ver"].split(",")[0] if info and info.get("ver") else "PostgreSQL"),
+            "encryption": encryption_info(),
         }
     except Exception as exc:
-        return {"connected": False, "database": None, "version": None, "error": str(exc)}
+        return {
+            "connected": False,
+            "database": None,
+            "version": None,
+            "encryption": encryption_info(),
+            "error": str(exc),
+        }
 
 
 # --- Безопасное хэширование паролей (scrypt + случайная соль) ---
@@ -116,11 +126,11 @@ def verify_password(password: str, stored_hash: str) -> bool:
 def _serialize_user(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": int(row["id"]),
-        "email": row["email"],
-        "username": row["username"],
-        "full_name": row["full_name"],
-        "bio": row["bio"],
-        "goal_track": row["goal_track"],
+        "email": decrypt_text(row["email_enc"]),
+        "username": decrypt_text(row["username_enc"]),
+        "full_name": decrypt_text(row["full_name_enc"]),
+        "bio": decrypt_text(row["bio_enc"]),
+        "goal_track": decrypt_text(row["goal_track_enc"]),
         "daily_goal_tasks": int(row["daily_goal_tasks"]),
         "created_at": row["created_at"].isoformat() if row.get("created_at") else None,
         "updated_at": row["updated_at"].isoformat() if row.get("updated_at") else None,
@@ -138,21 +148,35 @@ def create_user(
     daily_goal_tasks: int = 3,
 ) -> dict[str, Any]:
     norm_email = email.strip().lower()
+    e_hash = blind_index(norm_email)
     uname = (username or norm_email.split("@")[0]).strip()[:64]
     pw_hash = hash_password(password)
     pool = get_pool()
     with pool.connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id FROM users WHERE email = %s", (norm_email,))
+            cur.execute("SELECT id FROM users WHERE email_hash = %s", (e_hash,))
             if cur.fetchone():
                 raise ValueError("Пользователь с таким email уже зарегистрирован")
             cur.execute(
                 """
-                INSERT INTO users (email, username, full_name, goal_track, daily_goal_tasks, password_hash)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                RETURNING id, email, username, full_name, bio, goal_track, daily_goal_tasks, created_at, updated_at
+                INSERT INTO users (
+                    email_hash, email_enc, username_enc, full_name_enc,
+                    bio_enc, goal_track_enc, daily_goal_tasks, password_hash
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id, email_enc, username_enc, full_name_enc, bio_enc,
+                          goal_track_enc, daily_goal_tasks, created_at, updated_at
                 """,
-                (norm_email, uname, full_name.strip(), goal_track.strip(), daily_goal_tasks, pw_hash),
+                (
+                    e_hash,
+                    encrypt_text(norm_email),
+                    encrypt_text(uname),
+                    encrypt_text(full_name.strip()),
+                    encrypt_text(""),
+                    encrypt_text(goal_track.strip()),
+                    daily_goal_tasks,
+                    pw_hash,
+                ),
             )
             user = cur.fetchone()
             cur.execute(
@@ -164,17 +188,17 @@ def create_user(
 
 
 def authenticate_user(email: str, password: str) -> dict[str, Any] | None:
-    norm_email = email.strip().lower()
+    e_hash = blind_index(email)
     pool = get_pool()
     with pool.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT id, email, username, full_name, bio, goal_track, daily_goal_tasks,
-                       password_hash, created_at, updated_at
-                FROM users WHERE email = %s
+                SELECT id, email_enc, username_enc, full_name_enc, bio_enc, goal_track_enc,
+                       daily_goal_tasks, password_hash, created_at, updated_at
+                FROM users WHERE email_hash = %s
                 """,
-                (norm_email,),
+                (e_hash,),
             )
             row = cur.fetchone()
     if not row or not verify_password(password, row["password_hash"]):
@@ -184,41 +208,44 @@ def authenticate_user(email: str, password: str) -> dict[str, Any] | None:
 
 def create_session(user_id: int) -> str:
     token = secrets.token_urlsafe(48)
+    t_hash = hash_session_token(token)
     expires_at = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=SESSION_TTL_DAYS)
     pool = get_pool()
     with pool.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO sessions (token, user_id, expires_at) VALUES (%s, %s, %s)",
-                (token, user_id, expires_at),
+                "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (%s, %s, %s)",
+                (t_hash, user_id, expires_at),
             )
         conn.commit()
     return token
 
 
 def delete_session(token: str) -> None:
+    t_hash = hash_session_token(token)
     pool = get_pool()
     with pool.connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM sessions WHERE token = %s", (token,))
+            cur.execute("DELETE FROM sessions WHERE token_hash = %s", (t_hash,))
         conn.commit()
 
 
 def get_user_by_session(token: str | None) -> dict[str, Any] | None:
     if not token:
         return None
+    t_hash = hash_session_token(token)
     pool = get_pool()
     with pool.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT u.id, u.email, u.username, u.full_name, u.bio, u.goal_track,
+                SELECT u.id, u.email_enc, u.username_enc, u.full_name_enc, u.bio_enc, u.goal_track_enc,
                        u.daily_goal_tasks, u.created_at, u.updated_at
                 FROM sessions s
                 JOIN users u ON u.id = s.user_id
-                WHERE s.token = %s AND s.expires_at > NOW()
+                WHERE s.token_hash = %s AND s.expires_at > NOW()
                 """,
-                (token,),
+                (t_hash,),
             )
             row = cur.fetchone()
     return _serialize_user(row) if row else None
@@ -238,16 +265,24 @@ def update_user_profile(
             cur.execute(
                 """
                 UPDATE users
-                SET full_name = %s,
-                    username = %s,
-                    bio = %s,
-                    goal_track = %s,
+                SET full_name_enc = %s,
+                    username_enc = %s,
+                    bio_enc = %s,
+                    goal_track_enc = %s,
                     daily_goal_tasks = %s,
                     updated_at = NOW()
                 WHERE id = %s
-                RETURNING id, email, username, full_name, bio, goal_track, daily_goal_tasks, created_at, updated_at
+                RETURNING id, email_enc, username_enc, full_name_enc, bio_enc,
+                          goal_track_enc, daily_goal_tasks, created_at, updated_at
                 """,
-                (full_name.strip(), username.strip(), bio.strip(), goal_track.strip(), daily_goal_tasks, user_id),
+                (
+                    encrypt_text(full_name.strip()),
+                    encrypt_text(username.strip()),
+                    encrypt_text(bio.strip()),
+                    encrypt_text(goal_track.strip()),
+                    daily_goal_tasks,
+                    user_id,
+                ),
             )
             row = cur.fetchone()
         conn.commit()
@@ -269,7 +304,7 @@ def change_user_password(user_id: int, current_password: str, new_password: str)
         conn.commit()
 
 
-# --- Синхронизация прогресса, черновиков и попыток ---
+# --- Синхронизация прогресса, зашифрованных черновиков и попыток ---
 
 def load_user_state(user_id: int) -> dict[str, Any]:
     pool = get_pool()
@@ -278,8 +313,8 @@ def load_user_state(user_id: int) -> dict[str, Any]:
             cur.execute("SELECT last_lesson_id FROM user_progress WHERE user_id = %s", (user_id,))
             prog = cur.fetchone()
 
-            cur.execute("SELECT task_id, code FROM task_drafts WHERE user_id = %s", (user_id,))
-            drafts = {r["task_id"]: r["code"] for r in cur.fetchall()}
+            cur.execute("SELECT task_id, code_enc FROM task_drafts WHERE user_id = %s", (user_id,))
+            drafts = {r["task_id"]: decrypt_text(r["code_enc"]) for r in cur.fetchall()}
 
             cur.execute(
                 "SELECT task_id, solved, quiz_choice, hints_opened FROM task_solutions WHERE user_id = %s",
@@ -349,12 +384,12 @@ def save_draft(user_id: int, task_id: str, code: str) -> None:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO task_drafts (user_id, task_id, code, updated_at)
+                INSERT INTO task_drafts (user_id, task_id, code_enc, updated_at)
                 VALUES (%s, %s, %s, NOW())
                 ON CONFLICT (user_id, task_id)
-                DO UPDATE SET code = EXCLUDED.code, updated_at = NOW()
+                DO UPDATE SET code_enc = EXCLUDED.code_enc, updated_at = NOW()
                 """,
-                (user_id, task_id, code),
+                (user_id, task_id, encrypt_text(code)),
             )
         conn.commit()
 
@@ -412,7 +447,6 @@ def record_attempt(
 
 
 def import_guest_state(user_id: int, guest_state: dict[str, Any], task_types: dict[str, str]) -> None:
-    """Переносит локальный гостевой прогресс в PostgreSQL при регистрации."""
     last_lesson = guest_state.get("lastLessonId")
     if isinstance(last_lesson, str) and last_lesson:
         save_last_lesson(user_id, last_lesson)
@@ -528,7 +562,6 @@ def get_account_analytics(user_id: int) -> dict[str, Any]:
             )
             days = [r["d"] for r in cur.fetchall()]
 
-    # Подсчёт текущей серии дней (streak)
     streak = 0
     if days:
         today = dt.datetime.now(dt.timezone.utc).date()

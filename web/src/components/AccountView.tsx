@@ -315,6 +315,12 @@ export const AccountView: React.FC<AccountViewProps> = ({
               <>
                 <strong>Подключено:</strong> БД <code className="mono">{dbStatus.database}</code> ·{" "}
                 {dbStatus.version}
+                {dbStatus.encryption?.enabled && (
+                  <div style={{ marginTop: 4 }}>
+                    <strong>Шифрование БД:</strong>{" "}
+                    <code className="mono">{dbStatus.encryption.cipher}</code>
+                  </div>
+                )}
               </>
             ) : (
               <>
@@ -371,7 +377,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
                 {user.full_name}
               </h1>
               <span className="badge badge-emerald">
-                <Database size={13} /> PostgreSQL: {dbStatus?.database || "pyai_academy"}
+                <Database size={13} /> {dbStatus?.database || "pyai_academy"} · AES-256-GCM
               </span>
             </div>
             <div style={{ fontSize: "0.86rem", color: "var(--ink-secondary)", marginTop: 3 }}>

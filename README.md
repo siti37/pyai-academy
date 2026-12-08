@@ -64,13 +64,16 @@ python3 -m venv .venv
 2. **Локальная модель через Ollama:** установите Ollama, выполните `ollama pull qwen2.5:7b` и используйте `ChatOllama(model="qwen2.5:7b", temperature=0)`.
 3. **Hugging Face Transformers:** замените `build_local_tiny_bert(...)` на `AutoTokenizer.from_pretrained("cointegrated/rubert-tiny2")` и `AutoModelForSequenceClassification.from_pretrained("cointegrated/rubert-tiny2", num_labels=...)`.
 
-## Личный кабинет на PostgreSQL
+## Личный кабинет с шифрованием базы данных (PostgreSQL + GitHub Pages)
 
-Личный кабинет хранит профили, сессии, черновики кода, ответы quiz, открытые подсказки и историю попыток в PostgreSQL (`app/schema.sql`, `app/db.py`):
-
-- Таблицы: `users`, `sessions`, `user_progress`, `task_drafts`, `task_solutions`, `attempt_history`.
-- Подключение задаётся через `DATABASE_URL` в `.env` (по умолчанию: `postgresql://pyai_user:pyai_password@127.0.0.1:5433/pyai_academy` — запущенный локальный Homebrew `postgresql@16` на порту `5433`, не конфликтующий с портом `5432`).
-- Альтернативный запуск PostgreSQL через Docker: `docker compose up -d`.
+- **Шифрование в PostgreSQL (`app/crypto.py`, `app/schema.sql`, `app/db.py`):**
+  - Все персональные поля (`email_enc`, `username_enc`, `full_name_enc`, `bio_enc`, `goal_track_enc`) и черновики кода (`code_enc`) шифруются алгоритмом **AES-256-GCM** со случайным nonce ключом `DB_ENCRYPTION_KEY` из `.env` (секретный ключ никогда не попадает в GitHub).
+  - Поиск по email работает через слепой индекс **HMAC-SHA256** (`email_hash`), пароли хэшируются **scrypt** с индивидуальной солью, а токены сессий хранятся в таблице `sessions` только в виде SHA-256-хэшей.
+  - В дампе PostgreSQL нет открытых email, имён и исходного кода учеников — только шифротекст `enc:v1:...`.
+- **Публикация для всех через GitHub Pages (`.github/workflows/deploy-pages.yml`):**
+  - При каждом `push` в `main` GitHub Actions экспортирует курс (`scripts/export_static.py`), собирает фронтенд (`web/build.mjs`) и публикует сайт на GitHub Pages (`https://<username>.github.io/pyai-academy/`).
+  - В автономном режиме GitHub Pages (без бэкенда) работают вся теория, 31 урок, покрытие PDF, 16 quiz, запуск и проверка Python / `pandas` / `scikit-learn` в браузере (Pyodide WebAssembly) и личный кабинет с шифрованием **Web Crypto AES-256-GCM + PBKDF2-SHA256**.
+  - Для общего облачного PostgreSQL и серверных модулей (`PyTorch`, `Natasha`, `Transformers`, `LangChain`, `LangGraph`, `Ragas`, `DeepEval`) предусмотрен деплой по [`Dockerfile`](./Dockerfile) и [`render.yaml`](./render.yaml) (адрес API указывается в переменной репозитория `PYAI_API_BASE`).
 
 ## Проверка целостности и автотесты курса
 

@@ -13,6 +13,7 @@ __pycache__/
 # Frontend
 web/node_modules/
 web/dist/
+web/static-api/
 
 # OS & temporary artifacts
 .DS_Store

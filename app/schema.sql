@@ -1,12 +1,16 @@
--- Схема базы данных PostgreSQL для Личного кабинета «Питон и ИИ»
+-- Схема зашифрованной базы данных PostgreSQL для Личного кабинета «Питон и ИИ»
+-- Все персональные поля и черновики кода хранятся в виде шифротекста AES-256-GCM (enc:v1:...).
+-- Поиск по email выполняется по слепому индексу HMAC-SHA256 (email_hash).
+-- Токены сессий хранятся только в виде SHA-256-хэша (token_hash).
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    username VARCHAR(64) NOT NULL,
-    full_name VARCHAR(120) NOT NULL,
-    bio TEXT NOT NULL DEFAULT '',
-    goal_track VARCHAR(120) NOT NULL DEFAULT 'Полный маршрут: Python -> ML -> LLM',
+    email_hash VARCHAR(64) NOT NULL UNIQUE,
+    email_enc TEXT NOT NULL,
+    username_enc TEXT NOT NULL,
+    full_name_enc TEXT NOT NULL,
+    bio_enc TEXT NOT NULL,
+    goal_track_enc TEXT NOT NULL,
     daily_goal_tasks INTEGER NOT NULL DEFAULT 3 CHECK (daily_goal_tasks BETWEEN 1 AND 20),
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -14,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
-    token VARCHAR(128) PRIMARY KEY,
+    token_hash VARCHAR(64) PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMPTZ NOT NULL
@@ -32,7 +36,7 @@ CREATE TABLE IF NOT EXISTS user_progress (
 CREATE TABLE IF NOT EXISTS task_drafts (
     user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     task_id VARCHAR(64) NOT NULL,
-    code TEXT NOT NULL,
+    code_enc TEXT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, task_id)
 );

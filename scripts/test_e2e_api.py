@@ -170,6 +170,29 @@ def test_personal_account_postgresql_flow() -> None:
         chk = client.post("/api/check", json={"task_id": "m01_c1", "code": sol1["solution_code"]})
         assert chk.status_code == 200 and chk.json()["passed"] is True
 
+        # 5.5. Проверка шифрования на уровне сырых строк в PostgreSQL (нет открытого текста!)
+        with db.get_pool().connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT email_enc, full_name_enc, username_enc, bio_enc FROM users WHERE id = %s",
+                    (reg_data["user"]["id"],),
+                )
+                raw_user = cur.fetchone()
+                assert raw_user["email_enc"].startswith("enc:v1:")
+                assert email not in raw_user["email_enc"]
+                assert raw_user["full_name_enc"].startswith("enc:v1:")
+                assert "Анна" not in raw_user["full_name_enc"]
+                assert raw_user["bio_enc"].startswith("enc:v1:")
+                assert "RAG" not in raw_user["bio_enc"]
+
+                cur.execute(
+                    "SELECT code_enc FROM task_drafts WHERE user_id = %s AND task_id = 'm01_c1'",
+                    (reg_data["user"]["id"],),
+                )
+                raw_draft = cur.fetchone()
+                assert raw_draft["code_enc"].startswith("enc:v1:")
+                assert "calc_final_price" not in raw_draft["code_enc"]
+
         # 6. Выход и повторный вход с новым паролем -> всё загружается из PostgreSQL!
         assert client.post("/api/auth/logout").status_code == 200
         assert client.get("/api/auth/me").json()["authenticated"] is False
@@ -185,9 +208,10 @@ def test_personal_account_postgresql_flow() -> None:
         assert me["analytics"]["solved_quiz"] >= 1
     finally:
         client.close()
-        # Очищаем тестового пользователя из БД
+        # Очищаем тестового пользователя из БД по слепому индексу email_hash
+        from app.crypto import blind_index
         with db.get_pool().connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("DELETE FROM users WHERE email = %s", (email,))
+                cur.execute("DELETE FROM users WHERE email_hash = %s", (blind_index(email),))
             conn.commit()
 

@@ -206,6 +206,11 @@ export interface DbStatus {
   connected: boolean;
   database: string | null;
   version: string | null;
+  encryption?: {
+    enabled: boolean;
+    cipher: string;
+    custom_env_key: boolean;
+  };
   error?: string;
 }
 
