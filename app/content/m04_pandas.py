@@ -79,14 +79,18 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: аудит таблицы заказов orders.csv",
-                    "input_data": "Встроенный учебный файл `data/orders.csv` (12 заказов)",
+                    "input_data": "В stdin: путь к CSV (`data/orders.csv`), город (`Москва`) и категория (`Ноутбуки`)",
+                    "stdin": "data/orders.csv\nМосква\nНоутбуки\n",
                     "code": (
-                        "import pandas as pd\n\n"
-                        "df = pd.read_csv('data/orders.csv')\n"
-                        "print('Размер:', df.shape)\n"
-                        "print('Пропуски:', df.isna().sum()[df.isna().sum() > 0].to_dict())\n"
-                        "moscow_laptops = df.loc[(df['city'] == 'Москва') & (df['category'] == 'Ноутбуки'), ['order_id', 'price']]\n"
-                        "print(moscow_laptops.to_string(index=False))\n"
+                        "import pandas as pd                             # импорт библиотеки табличного анализа pandas\n\n"
+                        "csv_path = input().strip()                      # ввод пути к CSV-файлу\n"
+                        "target_city = input().strip()                   # ввод города для фильтрации\n"
+                        "target_cat = input().strip()                    # ввод категории для фильтрации\n"
+                        "df = pd.read_csv(csv_path)                      # загрузка таблицы из CSV в DataFrame\n"
+                        "print('Размер:', df.shape)                      # вывод числа строк и столбцов\n"
+                        "print('Пропуски:', df.isna().sum()[df.isna().sum() > 0].to_dict())  # словарь столбцов с NaN\n"
+                        "filtered = df.loc[(df['city'] == target_city) & (df['category'] == target_cat), ['order_id', 'price']]  # безопасная фильтрация через .loc\n"
+                        "print(filtered.to_string(index=False))          # печать таблицы без индекса\n"
                     ),
                     "expected_output": "Размер: (12, 8)\nПропуски: {'price': 1, 'discount_pct': 1}\n order_id   price\n     1001 85000.0\n     1009 95000.0",
                     "line_breakdown": [
@@ -263,18 +267,21 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: merge заказов и клиентов + сводка по уровню клиента",
-                    "input_data": "`data/orders.csv` + `data/customers.csv`",
+                    "input_data": "В stdin: пути к двум таблицам (`data/orders.csv` и `data/customers.csv`)",
+                    "stdin": "data/orders.csv\ndata/customers.csv\n",
                     "code": (
-                        "import pandas as pd\n\n"
-                        "orders = pd.read_csv('data/orders.csv')\n"
-                        "customers = pd.read_csv('data/customers.csv')\n"
-                        "merged = orders.merge(customers, on='order_id', how='inner', validate='one_to_one')\n"
-                        "merged['order_date'] = pd.to_datetime(merged['order_date'])\n"
-                        "summary = merged.groupby('customer_tier', as_index=False).agg(\n"
-                        "    orders_cnt=('order_id', 'count'),\n"
-                        "    avg_delivery=('delivery_days', 'mean'),\n"
-                        ")\n"
-                        "print(summary.sort_values('customer_tier').to_string(index=False))\n"
+                        "import pandas as pd                             # импорт pandas\n\n"
+                        "orders_path = input().strip()                   # ввод пути к таблице заказов\n"
+                        "customers_path = input().strip()                # ввод пути к таблице клиентов\n"
+                        "orders = pd.read_csv(orders_path)               # чтение CSV заказов\n"
+                        "customers = pd.read_csv(customers_path)         # чтение CSV клиентов\n"
+                        "merged = orders.merge(customers, on='order_id', how='inner', validate='one_to_one')  # объединение 1-к-1\n"
+                        "merged['order_date'] = pd.to_datetime(merged['order_date'])  # парсинг строковых дат\n"
+                        "summary = merged.groupby('customer_tier', as_index=False).agg(  # группировка по тарифу клиента\n"
+                        "    orders_cnt=('order_id', 'count'),           # подсчёт числа заказов в группе\n"
+                        "    avg_delivery=('delivery_days', 'mean'),     # средний срок доставки в группе\n"
+                        ")                                               # завершение вызова agg\n"
+                        "print(summary.sort_values('customer_tier').to_string(index=False))  # вывод сводной таблицы\n"
                     ),
                     "expected_output": "customer_tier  orders_cnt  avg_delivery\n       bronze           4      3.500000\n         gold           5      1.200000\n       silver           3      3.666667",
                     "line_breakdown": [

@@ -53,19 +53,21 @@ MODULE = {
             "examples": [
                 {
                     "title": "Минимальный пример: формы тензоров в Scaled Dot-Product Attention",
-                    "input_data": "Батч из 1 фразы длиной 3 токена, размерность $d_k = 4$",
+                    "input_data": "Размер батча, длина последовательности и размерность d_k через пробел (1 3 4)",
+                    "stdin": "1 3 4\n",
                     "code": (
-                        "import math\n"
-                        "import torch\n\n"
-                        "torch.manual_seed(0)\n"
-                        "Q = torch.randn(1, 3, 4)\n"
-                        "K = torch.randn(1, 3, 4)\n"
-                        "V = torch.randn(1, 3, 4)\n"
-                        "scores = (Q @ K.transpose(-2, -1)) / math.sqrt(Q.size(-1))\n"
-                        "weights = torch.softmax(scores, dim=-1)\n"
-                        "context = weights @ V\n"
-                        "print('weights shape:', tuple(weights.shape), '| row sum:', round(float(weights[0, 0].sum()), 4))\n"
-                        "print('context shape:', tuple(context.shape))\n"
+                        "import math  # модуль математических функций (квадратный корень)\n"
+                        "import torch  # подключаем PyTorch для тензорных операций\n\n"
+                        "b, seq_len, d_k = map(int, input().split())  # ввод батча B, длины T и размерности d_k\n"
+                        "torch.manual_seed(0)  # фиксируем seed для воспроизводимости\n"
+                        "Q = torch.randn(b, seq_len, d_k)  # матрица запросов Query формы (B, T, d_k)\n"
+                        "K = torch.randn(b, seq_len, d_k)  # матрица ключей Key формы (B, T, d_k)\n"
+                        "V = torch.randn(b, seq_len, d_k)  # матрица значений Value формы (B, T, d_k)\n"
+                        "scores = (Q @ K.transpose(-2, -1)) / math.sqrt(Q.size(-1))  # скалярные произведения QK^T / sqrt(d_k)\n"
+                        "weights = torch.softmax(scores, dim=-1)  # нормируем оценки внимания в вероятности по строкам\n"
+                        "context = weights @ V  # взвешенная сумма векторов значений V\n"
+                        "print('weights shape:', tuple(weights.shape), '| row sum:', round(float(weights[0, 0].sum()), 4))  # форма и сумма весов\n"
+                        "print('context shape:', tuple(context.shape))  # печатаем итоговую форму контекста\n"
                     ),
                     "expected_output": "weights shape: (1, 3, 3) | row sum: 1.0\ncontext shape: (1, 3, 4)",
                     "line_breakdown": [
@@ -247,16 +249,18 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: прямой проход и loss в BertForSequenceClassification",
-                    "input_data": "4 русских обращения (0 = доставка, 1 = возврат)",
+                    "input_data": "Число фраз (4), сами фразы построчно и строка меток классов (0 0 1 1)",
+                    "stdin": "4\nгде курьер доставка\nтариф сдэк казань\nхочу возврат ноутбука\nгарантийный ремонт чек\n0 0 1 1\n",
                     "code": (
-                        "import torch\n"
-                        "from app.edu_runtime import build_local_tiny_bert\n\n"
-                        "texts = ['где курьер доставка', 'тариф сдэк казань', 'хочу возврат ноутбука', 'гарантийный ремонт чек']\n"
-                        "labels = torch.tensor([0, 0, 1, 1], dtype=torch.long)\n"
-                        "tok, model = build_local_tiny_bert(texts, num_labels=2)\n"
-                        "enc = tok(texts, padding=True, truncation=True, return_tensors='pt')\n"
-                        "out = model(**enc, labels=labels)\n"
-                        "print('logits shape:', tuple(out.logits.shape), '| loss > 0:', float(out.loss) > 0)\n"
+                        "import torch  # подключаем PyTorch\n"
+                        "from app.edu_runtime import build_local_tiny_bert  # локальная компактная модель BERT\n\n"
+                        "n = int(input())  # ввод количества текстов в батче\n"
+                        "texts = [input() for _ in range(n)]  # построчный ввод n текстов обращений\n"
+                        "labels = torch.tensor(list(map(int, input().split())), dtype=torch.long)  # ввод целевых меток классов\n"
+                        "tok, model = build_local_tiny_bert(texts, num_labels=2)  # создаём токенизатор и классификатор BERT\n"
+                        "enc = tok(texts, padding=True, truncation=True, return_tensors='pt')  # токенизируем батч с паддингом\n"
+                        "out = model(**enc, labels=labels)  # прямой проход и автоматический расчёт CrossEntropyLoss\n"
+                        "print('logits shape:', tuple(out.logits.shape), '| loss > 0:', float(out.loss) > 0)  # печатаем форму логитов и проверку loss\n"
                     ),
                     "expected_output": "logits shape: (4, 2) | loss > 0: True",
                     "line_breakdown": [

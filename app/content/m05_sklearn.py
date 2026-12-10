@@ -80,28 +80,32 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: ColumnTransformer + Pipeline для housing.csv без утечки",
-                    "input_data": "Встроенный файл `data/housing.csv` (числовые + категориальные столбцы)",
+                    "input_data": "В stdin: путь к CSV (`data/housing.csv`), доля теста (`0.25`) и alpha Ridge (`1.0`)",
+                    "stdin": "data/housing.csv\n0.25\n1.0\n",
                     "code": (
-                        "import pandas as pd\n"
-                        "from sklearn.compose import ColumnTransformer\n"
-                        "from sklearn.impute import SimpleImputer\n"
-                        "from sklearn.linear_model import Ridge\n"
-                        "from sklearn.model_selection import train_test_split\n"
-                        "from sklearn.pipeline import Pipeline\n"
-                        "from sklearn.preprocessing import OneHotEncoder, StandardScaler\n\n"
-                        "df = pd.read_csv('data/housing.csv')\n"
-                        "X = df.drop(columns=['price_m'])\n"
-                        "y = df['price_m']\n"
-                        "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)\n\n"
-                        "num_cols = ['rooms', 'area_m2', 'distance_km', 'income_k']\n"
-                        "cat_cols = ['district', 'ocean_near']\n"
-                        "prep = ColumnTransformer([\n"
-                        "    ('num', Pipeline([('imp', SimpleImputer(strategy='median')), ('sc', StandardScaler())]), num_cols),\n"
-                        "    ('cat', OneHotEncoder(handle_unknown='ignore'), cat_cols),\n"
-                        "])\n"
-                        "pipe = Pipeline([('prep', prep), ('model', Ridge(alpha=1.0))])\n"
-                        "pipe.fit(X_train, y_train)\n"
-                        "print('R2 на тесте:', round(float(pipe.score(X_test, y_test)), 3))\n"
+                        "import pandas as pd                             # импорт pandas для чтения таблицы\n"
+                        "from sklearn.compose import ColumnTransformer   # раздельная обработка типов столбцов\n"
+                        "from sklearn.impute import SimpleImputer        # заполнение пропусков\n"
+                        "from sklearn.linear_model import Ridge          # линейная модель с L2-регуляризацией\n"
+                        "from sklearn.model_selection import train_test_split  # разбиение на train и test\n"
+                        "from sklearn.pipeline import Pipeline           # объединение шагов в единый конвейер\n"
+                        "from sklearn.preprocessing import OneHotEncoder, StandardScaler  # кодирование и масштабирование\n\n"
+                        "csv_path = input().strip()                      # ввод пути к датасету\n"
+                        "test_ratio = float(input())                     # ввод доли тестовой выборки (float)\n"
+                        "alpha_val = float(input())                      # ввод силы регуляризации alpha\n"
+                        "df = pd.read_csv(csv_path)                      # загрузка данных в DataFrame\n"
+                        "X = df.drop(columns=['price_m'])                # матрица признаков без целевой колонки\n"
+                        "y = df['price_m']                               # целевой вектор цен\n"
+                        "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_ratio, random_state=42)  # разбиение ДО скейлинга\n\n"
+                        "num_cols = ['rooms', 'area_m2', 'distance_km', 'income_k']  # список числовых признаков\n"
+                        "cat_cols = ['district', 'ocean_near']           # список категориальных признаков\n"
+                        "prep = ColumnTransformer([                      # препроцессор для смешанных признаков\n"
+                        "    ('num', Pipeline([('imp', SimpleImputer(strategy='median')), ('sc', StandardScaler())]), num_cols),  # медиана + скейлер\n"
+                        "    ('cat', OneHotEncoder(handle_unknown='ignore'), cat_cols),  # one-hot кодирование категорий\n"
+                        "])                                              # завершение ColumnTransformer\n"
+                        "pipe = Pipeline([('prep', prep), ('model', Ridge(alpha=alpha_val))])  # сборка итогового Pipeline\n"
+                        "pipe.fit(X_train, y_train)                      # обучение строго на обучающей выборке\n"
+                        "print('R2 на тесте:', round(float(pipe.score(X_test, y_test)), 3))  # оценка на отложенном тесте\n"
                     ),
                     "expected_output": "R2 на тесте: 0.974",
                     "line_breakdown": [
@@ -330,15 +334,17 @@ MODULE = {
             "examples": [
                 {
                     "title": "Минимальный пример: сравнение порогов классификации и расчёт F1/ROC-AUC",
-                    "input_data": "Истинные метки и предсказанные вероятности 6 объектов",
+                    "input_data": "В stdin: метки (`1 1 1 0 0 0`), вероятности (`0.92 0.65 0.42 0.55 0.20 0.10`) и пороги (`0.4 0.5 0.7`)",
+                    "stdin": "1 1 1 0 0 0\n0.92 0.65 0.42 0.55 0.20 0.10\n0.4 0.5 0.7\n",
                     "code": (
-                        "from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score\n\n"
-                        "y_true = [1, 1, 1, 0, 0, 0]\n"
-                        "probs = [0.92, 0.65, 0.42, 0.55, 0.20, 0.10]\n"
-                        "for thr in (0.4, 0.5, 0.7):\n"
-                        "    pred = [1 if p >= thr else 0 for p in probs]\n"
-                        "    print(f'thr={thr}: P={precision_score(y_true, pred):.2f} R={recall_score(y_true, pred):.2f} F1={f1_score(y_true, pred):.2f}')\n"
-                        "print('ROC-AUC:', round(float(roc_auc_score(y_true, probs)), 3))\n"
+                        "from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score  # импорт метрик классификации\n\n"
+                        "y_true = [int(x) for x in input().split()]      # ввод истинных бинарных меток (0/1)\n"
+                        "probs = [float(x) for x in input().split()]     # ввод предсказанных вероятностей класса 1\n"
+                        "thresholds = [float(x) for x in input().split()]  # ввод списка проверяемых порогов\n"
+                        "for thr in thresholds:                          # перебор каждого порога вероятности\n"
+                        "    pred = [1 if p >= thr else 0 for p in probs]  # перевод вероятностей в классы 0/1\n"
+                        "    print(f'thr={thr}: P={precision_score(y_true, pred):.2f} R={recall_score(y_true, pred):.2f} F1={f1_score(y_true, pred):.2f}')  # печать P, R и F1\n"
+                        "print('ROC-AUC:', round(float(roc_auc_score(y_true, probs)), 3))  # интегральная метрика ROC-AUC\n"
                     ),
                     "expected_output": "thr=0.4: P=0.75 R=1.00 F1=0.86\nthr=0.5: P=0.67 R=0.67 F1=0.67\nthr=0.7: P=1.00 R=0.33 F1=0.50\nROC-AUC: 0.889",
                     "line_breakdown": [
@@ -539,25 +545,29 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: сравнение RandomForest и SVC + сжатие PCA",
-                    "input_data": "Синтетический датасет классификации с 12 признаками (4 информативных)",
+                    "input_data": "В stdin: число примеров (`200`), число фолдов CV (`4`) и доля дисперсии PCA (`0.95`)",
+                    "stdin": "200\n4\n0.95\n",
                     "code": (
-                        "from sklearn.datasets import make_classification\n"
-                        "from sklearn.decomposition import PCA\n"
-                        "from sklearn.ensemble import RandomForestClassifier\n"
-                        "from sklearn.model_selection import cross_val_score\n"
-                        "from sklearn.pipeline import Pipeline\n"
-                        "from sklearn.preprocessing import StandardScaler\n"
-                        "from sklearn.svm import SVC\n\n"
-                        "X, y = make_classification(n_samples=200, n_features=12, n_informative=4, random_state=42)\n"
-                        "rf_acc = cross_val_score(RandomForestClassifier(n_estimators=50, random_state=42), X, y, cv=4).mean()\n"
-                        "svm_pipe = Pipeline([('sc', StandardScaler()), ('pca', PCA(n_components=0.95)), ('svc', SVC(C=1.0))])\n"
-                        "svm_acc = cross_val_score(svm_pipe, X, y, cv=4).mean()\n"
-                        "print(f'RF CV acc={rf_acc:.3f} | PCA+SVM CV acc={svm_acc:.3f}')\n"
+                        "from sklearn.datasets import make_classification  # генератор синтетической выборки\n"
+                        "from sklearn.decomposition import PCA           # метод главных компонент (сжатие)\n"
+                        "from sklearn.ensemble import RandomForestClassifier  # ансамбль случайного леса\n"
+                        "from sklearn.model_selection import cross_val_score  # кросс-валидация моделей\n"
+                        "from sklearn.pipeline import Pipeline           # конвейер без утечки данных\n"
+                        "from sklearn.preprocessing import StandardScaler  # стандартизация признаков\n"
+                        "from sklearn.svm import SVC                     # метод опорных векторов с ядром RBF\n\n"
+                        "n_samples = int(input())                        # ввод числа объектов датасета\n"
+                        "cv_folds = int(input())                         # ввод количества фолдов CV\n"
+                        "pca_var = float(input())                        # ввод целевой доли дисперсии PCA\n"
+                        "X, y = make_classification(n_samples=n_samples, n_features=12, n_informative=4, random_state=42)  # генерация X, y\n"
+                        "rf_acc = cross_val_score(RandomForestClassifier(n_estimators=50, random_state=42), X, y, cv=cv_folds).mean()  # оценка RF\n"
+                        "svm_pipe = Pipeline([('sc', StandardScaler()), ('pca', PCA(n_components=pca_var)), ('svc', SVC(C=1.0))])  # конвейер PCA+SVM\n"
+                        "svm_acc = cross_val_score(svm_pipe, X, y, cv=cv_folds).mean()  # оценка PCA+SVM на CV\n"
+                        "print(f'RF CV acc={rf_acc:.3f} | PCA+SVM CV acc={svm_acc:.3f}')  # сравнительный вывод\n"
                     ),
                     "expected_output": "RF CV acc=0.800 | PCA+SVM CV acc=0.760",
                     "line_breakdown": [
                         "`StandardScaler` и `PCA` стоят внутри `Pipeline`, поэтому на каждом фолде CV обучаются только на train-части.",
-                        "`PCA(n_components=0.95)` подбирает число компонент автоматически по порогу 95% дисперсии.",
+                        "`PCA(n_components=pca_var)` подбирает число компонент автоматически по введённому порогу дисперсии.",
                     ],
                 },
             ],
@@ -737,20 +747,24 @@ MODULE = {
             "examples": [
                 {
                     "title": "Проверка синтаксиса GridSearchCV внутри Pipeline",
-                    "input_data": "Имя шага `'model'` + двойное подчёркивание `'model__alpha'`",
+                    "input_data": "В stdin: путь к CSV (`data/housing.csv`), кандидаты alpha (`0.1 1.0 10.0`) и число фолдов (`4`)",
+                    "stdin": "data/housing.csv\n0.1 1.0 10.0\n4\n",
                     "code": (
-                        "import pandas as pd\n"
-                        "from sklearn.linear_model import Ridge\n"
-                        "from sklearn.model_selection import GridSearchCV\n"
-                        "from sklearn.pipeline import Pipeline\n"
-                        "from sklearn.preprocessing import StandardScaler\n\n"
-                        "df = pd.read_csv('data/housing.csv')\n"
-                        "X = df[['rooms', 'area_m2', 'distance_km', 'income_k']]\n"
-                        "y = df['price_m']\n"
-                        "pipe = Pipeline([('sc', StandardScaler()), ('model', Ridge())])\n"
-                        "gs = GridSearchCV(pipe, {'model__alpha': [0.1, 1.0, 10.0]}, cv=4, scoring='neg_root_mean_squared_error')\n"
-                        "gs.fit(X, y)\n"
-                        "print('Лучший alpha:', gs.best_params_['model__alpha'], '| CV RMSE:', round(float(-gs.best_score_), 3))\n"
+                        "import pandas as pd                             # импорт pandas для загрузки датасета\n"
+                        "from sklearn.linear_model import Ridge          # модель гребневой регрессии\n"
+                        "from sklearn.model_selection import GridSearchCV  # поиск гиперпараметров по сетке\n"
+                        "from sklearn.pipeline import Pipeline           # конвейер предобработки и модели\n"
+                        "from sklearn.preprocessing import StandardScaler  # масштабирование числовых признаков\n\n"
+                        "csv_path = input().strip()                      # ввод пути к CSV-файлу\n"
+                        "alphas = [float(x) for x in input().split()]    # ввод сетки значений alpha\n"
+                        "cv_folds = int(input())                         # ввод числа фолдов кросс-валидации\n"
+                        "df = pd.read_csv(csv_path)                      # чтение таблицы недвижимости\n"
+                        "X = df[['rooms', 'area_m2', 'distance_km', 'income_k']]  # отбор числовых признаков\n"
+                        "y = df['price_m']                               # целевая переменная (цена)\n"
+                        "pipe = Pipeline([('sc', StandardScaler()), ('model', Ridge())])  # конвейер со скейлером\n"
+                        "gs = GridSearchCV(pipe, {'model__alpha': alphas}, cv=cv_folds, scoring='neg_root_mean_squared_error')  # настройка перебора\n"
+                        "gs.fit(X, y)                                    # запуск перебора по сетке с CV\n"
+                        "print('Лучший alpha:', gs.best_params_['model__alpha'], '| CV RMSE:', round(float(-gs.best_score_), 3))  # печать лучшего результата\n"
                     ),
                     "expected_output": "Лучший alpha: 0.1 | CV RMSE: 0.604",
                     "line_breakdown": [

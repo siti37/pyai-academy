@@ -58,23 +58,23 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: EvaluationDataset и @numeric_metric в Ragas 0.4.4",
-                    "input_data": "2 примера: качественный ответ с опорой на doc_01 и галлюцинация",
+                    "input_data": "4 строки через input(): вопрос, ответ модели, контекст и эталон",
+                    "stdin": "Сколько дней на возврат?\nВозврат исправной техники доступен в течение 14 дней при сохранении чека.\nКомпания ТехноМир предоставляет 14 дней на возврат исправной техники при сохранении чека.\n14 дней на возврат исправной техники с чеком\n",
                     "code": (
-                        "from ragas import EvaluationDataset, SingleTurnSample\n"
-                        "from ragas.metrics import numeric_metric\n"
-                        "from app.edu_runtime import compute_token_overlap_faithfulness, compute_context_recall\n\n"
-                        "@numeric_metric(name='edu_faithfulness', allowed_values=(0.0, 1.0))\n"
-                        "def edu_faithfulness(response: str, retrieved_contexts: list[str]) -> float:\n"
-                        "    return compute_token_overlap_faithfulness(response, retrieved_contexts)\n\n"
-                        "s_good = SingleTurnSample(\n"
-                        "    user_input='Сколько дней на возврат?',\n"
-                        "    response='Возврат исправной техники доступен в течение 14 дней при сохранении чека.',\n"
-                        "    retrieved_contexts=['Компания ТехноМир предоставляет 14 дней на возврат исправной техники при сохранении чека.'],\n"
-                        "    reference='14 дней на возврат исправной техники с чеком',\n"
-                        ")\n"
-                        "ds = EvaluationDataset(samples=[s_good])\n"
-                        "score = edu_faithfulness.score(response=s_good.response, retrieved_contexts=s_good.retrieved_contexts).value\n"
-                        "print('Примеров в EvaluationDataset:', len(ds), '| Faithfulness:', score)\n"
+                        "from ragas import EvaluationDataset, SingleTurnSample  # датасет и единичный пример Ragas\n"
+                        "from ragas.metrics import numeric_metric  # декоратор числовой метрики Ragas\n"
+                        "from app.edu_runtime import compute_token_overlap_faithfulness  # функция расчёта верности контексту\n\n"
+                        "@numeric_metric(name='edu_faithfulness', allowed_values=(0.0, 1.0))  # регистрируем метрику в Ragas\n"
+                        "def edu_faithfulness(response: str, retrieved_contexts: list[str]) -> float:  # сигнатура метрики\n"
+                        "    return compute_token_overlap_faithfulness(response, retrieved_contexts)  # считаем долю подтверждённых слов\n\n"
+                        "question = input()  # ввод вопроса пользователя\n"
+                        "response = input()  # ввод ответа языковой модели\n"
+                        "context = input()  # ввод найденного фрагмента документа\n"
+                        "reference = input()  # ввод эталонного ответа\n"
+                        "s_good = SingleTurnSample(user_input=question, response=response, retrieved_contexts=[context], reference=reference)  # создаём пример Ragas\n"
+                        "ds = EvaluationDataset(samples=[s_good])  # упаковываем пример в EvaluationDataset\n"
+                        "score = edu_faithfulness.score(response=s_good.response, retrieved_contexts=s_good.retrieved_contexts).value  # вычисляем метрику\n"
+                        "print('Примеров в EvaluationDataset:', len(ds), '| Faithfulness:', score)  # выводим размер датасета и оценку\n"
                     ),
                     "expected_output": "Примеров в EvaluationDataset: 1 | Faithfulness: 0.75",
                     "line_breakdown": [
@@ -281,19 +281,20 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: тест-кейс DeepEval с порогом и диагностикой reason",
-                    "input_data": "Проверка ответа ассистента о доставке СДЭК",
+                    "input_data": "5 строк: вопрос, ответ, эталон, контекст и порог threshold (0.6)",
+                    "stdin": "Кто доставляет заказы в Казань?\nВ Казань заказы доставляет партнер СДЭК за 3-5 рабочих дней.\nСДЭК доставляет в Казань за 3-5 рабочих дней\nВ Казань и Новосибирск заказы доставляет партнер СДЭК за 3–5 рабочих дней.\n0.6\n",
                     "code": (
-                        "from deepeval.test_case import LLMTestCase\n"
-                        "from app.edu_runtime import get_edu_deepeval_metric\n\n"
-                        "tc = LLMTestCase(\n"
-                        "    input='Кто доставляет заказы в Казань?',\n"
-                        "    actual_output='В Казань заказы доставляет партнер СДЭК за 3-5 рабочих дней.',\n"
-                        "    expected_output='СДЭК доставляет в Казань за 3-5 рабочих дней',\n"
-                        "    retrieval_context=['В Казань и Новосибирск заказы доставляет партнер СДЭК за 3–5 рабочих дней.'],\n"
-                        ")\n"
-                        "metric = get_edu_deepeval_metric('FaithfulnessEdu', threshold=0.6)\n"
-                        "score = metric.measure(tc)\n"
-                        "print(f'score={score}, passed={metric.is_successful()} | {metric.reason}')\n"
+                        "from deepeval.test_case import LLMTestCase  # класс тест-кейса из DeepEval\n"
+                        "from app.edu_runtime import get_edu_deepeval_metric  # учебная детерминированная метрика DeepEval\n\n"
+                        "q = input()  # ввод вопроса пользователя\n"
+                        "actual = input()  # ввод фактического ответа ассистента\n"
+                        "expected = input()  # ввод эталонного ответа\n"
+                        "context = input()  # ввод найденного фрагмента из базы знаний\n"
+                        "threshold = float(input())  # ввод минимального порога прохождения теста\n"
+                        "tc = LLMTestCase(input=q, actual_output=actual, expected_output=expected, retrieval_context=[context])  # собираем тест-кейс\n"
+                        "metric = get_edu_deepeval_metric('FaithfulnessEdu', threshold=threshold)  # создаём метрику с заданным порогом\n"
+                        "score = metric.measure(tc)  # запускаем проверку и получаем балл метрики\n"
+                        "print(f'score={score}, passed={metric.is_successful()} | {metric.reason}')  # выводим результат и объяснение\n"
                     ),
                     "expected_output": "score=1.0, passed=True | Опора ответа на найденные фрагменты: 1.00 (порог 0.60)",
                     "line_breakdown": [
@@ -485,14 +486,16 @@ MODULE = {
             "examples": [
                 {
                     "title": "Проверка структуры корпуса data/ru_docs.json перед стартом проекта",
-                    "input_data": "6 корпоративных документов в UTF-8",
+                    "input_data": "Путь к JSON-корпусу через input() (data/ru_docs.json)",
+                    "stdin": "data/ru_docs.json\n",
                     "code": (
-                        "import json\n"
-                        "import pandas as pd\n"
-                        "from pathlib import Path\n\n"
-                        "docs = json.loads(Path('data/ru_docs.json').read_text(encoding='utf-8'))\n"
-                        "df = pd.DataFrame(docs)\n"
-                        "print('Документов:', len(df), '| Категории:', sorted(df['category'].unique().tolist()))\n"
+                        "import json  # модуль для разбора JSON\n"
+                        "import pandas as pd  # библиотека анализа табличных данных\n"
+                        "from pathlib import Path  # объект для чтения файла по пути\n\n"
+                        "docs_path = input()  # ввод пути к JSON-файлу базы знаний\n"
+                        "docs = json.loads(Path(docs_path).read_text(encoding='utf-8'))  # читаем список документов из JSON\n"
+                        "df = pd.DataFrame(docs)  # преобразуем список словарей в таблицу DataFrame\n"
+                        "print('Документов:', len(df), '| Категории:', sorted(df['category'].unique().tolist()))  # выводим число документов и категории\n"
                     ),
                     "expected_output": "Документов: 6 | Категории: ['безопасность', 'доставка', 'ит', 'лояльность', 'поддержка', 'политика']",
                     "line_breakdown": [

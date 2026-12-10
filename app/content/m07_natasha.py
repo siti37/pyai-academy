@@ -62,20 +62,22 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: сегментация и лемматизация русского отзыва",
-                    "input_data": "Предложение с сокращением «ул. Тверская» и разными падежами",
+                    "input_data": "Строка русского текста с сокращением «ул. Тверская» через input()",
+                    "stdin": "Ремонт ноутбуков длится 21 день на ул. Тверская. Гарантия действует!\n",
                     "code": (
-                        "import app.edu_runtime  # совместимость Python 3.12 для pymorphy2\n"
-                        "from natasha import Doc, MorphVocab, NewsEmbedding, NewsMorphTagger, Segmenter\n\n"
-                        "seg = Segmenter()\n"
-                        "mv = MorphVocab()\n"
-                        "mt = NewsMorphTagger(NewsEmbedding())\n\n"
-                        "doc = Doc('Ремонт ноутбуков длится 21 день на ул. Тверская. Гарантия действует!')\n"
-                        "doc.segment(seg)\n"
-                        "doc.tag_morph(mt)\n"
-                        "for t in doc.tokens:\n"
-                        "    t.lemmatize(mv)\n\n"
-                        "print('Предложений:', len(doc.sents))\n"
-                        "print('Существительные (леммы):', [t.lemma for t in doc.tokens if t.pos == 'NOUN'])\n"
+                        "import app.edu_runtime  # адаптер совместимости Python 3.12 для pymorphy2\n"
+                        "from natasha import Doc, MorphVocab, NewsEmbedding, NewsMorphTagger, Segmenter  # компоненты Natasha\n\n"
+                        "seg = Segmenter()  # сегментатор предложений и токенов (razdel)\n"
+                        "mv = MorphVocab()  # словарь для приведения слов к леммам\n"
+                        "mt = NewsMorphTagger(NewsEmbedding())  # нейросетевой морфологический анализатор\n\n"
+                        "text = input()  # ввод русского текста для анализа\n"
+                        "doc = Doc(text)  # создаём объект документа Natasha\n"
+                        "doc.segment(seg)  # разбиваем текст на предложения и токены\n"
+                        "doc.tag_morph(mt)  # определяем часть речи и грамматику каждого токена\n"
+                        "for t in doc.tokens:  # проходим по всем токенам документа\n"
+                        "    t.lemmatize(mv)  # приводим токен к начальной словарной форме\n\n"
+                        "print('Предложений:', len(doc.sents))  # выводим число найденных предложений\n"
+                        "print('Существительные (леммы):', [t.lemma for t in doc.tokens if t.pos == 'NOUN'])  # печатаем леммы существительных\n"
                     ),
                     "expected_output": "Предложений: 2\nСуществительные (леммы): ['ремонт', 'ноутбук', 'день', 'ул', 'гарантия']",
                     "line_breakdown": [
@@ -249,17 +251,22 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: NER на корпоративном документе + демонстрация сбоя в нижнем регистре",
-                    "input_data": "Один и тот же текст с нормальным регистром и в lower()",
+                    "input_data": "Строка текста с именем и городом через input() (сравнивается с .lower())",
+                    "stdin": "Мария Волкова работает в офисе в Екатеринбурге.\n",
                     "code": (
-                        "import app.edu_runtime\n"
-                        "from natasha import Doc, MorphVocab, NewsEmbedding, NewsMorphTagger, NewsNERTagger, Segmenter\n\n"
-                        "seg, mv, emb = Segmenter(), MorphVocab(), NewsEmbedding()\n"
-                        "mt, nt = NewsMorphTagger(emb), NewsNERTagger(emb)\n\n"
-                        "for text in ['Мария Волкова работает в офисе в Екатеринбурге.', 'мария волкова работает в офисе в екатеринбурге.']:\n"
-                        "    d = Doc(text)\n"
-                        "    d.segment(seg); d.tag_morph(mt); d.tag_ner(nt)\n"
-                        "    for s in d.spans: s.normalize(mv)\n"
-                        "    print([(s.type, s.normal) for s in d.spans])\n"
+                        "import app.edu_runtime  # адаптер совместимости Python 3.12 для pymorphy2\n"
+                        "from natasha import Doc, MorphVocab, NewsEmbedding, NewsMorphTagger, NewsNERTagger, Segmenter  # инструменты NER\n\n"
+                        "seg, mv, emb = Segmenter(), MorphVocab(), NewsEmbedding()  # инициализируем сегментатор, словарь и эмбеддинги\n"
+                        "mt, nt = NewsMorphTagger(emb), NewsNERTagger(emb)  # создаём морфоанализатор и NER-модель\n\n"
+                        "raw_text = input()  # ввод русского текста с сохранением заглавных букв\n"
+                        "for text in [raw_text, raw_text.lower()]:  # сравниваем исходный регистр и нижний регистр\n"
+                        "    d = Doc(text)  # создаём документ для текущей версии текста\n"
+                        "    d.segment(seg)  # сегментируем на предложения и токены\n"
+                        "    d.tag_morph(mt)  # выполняем морфологический разбор\n"
+                        "    d.tag_ner(nt)  # извлекаем именованные сущности (PER, ORG, LOC)\n"
+                        "    for s in d.spans:  # перебираем найденные сущности\n"
+                        "        s.normalize(mv)  # приводим сущность к именительному падежу\n"
+                        "    print([(s.type, s.normal) for s in d.spans])  # выводим список пар (тип, нормальная форма)\n"
                     ),
                     "expected_output": "[('PER', 'Мария Волкова'), ('LOC', 'Екатеринбург')]\n[]",
                     "line_breakdown": [

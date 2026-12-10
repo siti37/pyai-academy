@@ -87,22 +87,25 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: конкурентный опрос с asyncio.gather и Semaphore",
-                    "input_data": "4 имитированных сетевых запроса с лимитом не более 2 одновременно",
+                    "input_data": "В stdin: число документов (`4`) и лимит одновременных запросов (`2`)",
+                    "stdin": "4\n2\n",
                     "code": (
-                        "import asyncio\n\n"
-                        "async def fetch_doc(doc_id: str, sem: asyncio.Semaphore) -> str:\n"
-                        "    async with sem:\n"
-                        "        await asyncio.sleep(0.01)\n"
-                        "        return f'loaded:{doc_id}'\n\n"
-                        "async def main():\n"
-                        "    sem = asyncio.Semaphore(2)\n"
-                        "    results = await asyncio.gather(*(fetch_doc(f'd{i}', sem) for i in range(4)))\n"
-                        "    print(results)\n\n"
-                        "asyncio.run(main())\n"
+                        "import asyncio                                  # импорт стандартного пакета асинхронности\n\n"
+                        "async def fetch_doc(doc_id: str, sem: asyncio.Semaphore) -> str:  # асинхронная корутина загрузки\n"
+                        "    async with sem:                             # захват слота семафора (ограничение нагрузки)\n"
+                        "        await asyncio.sleep(0.01)               # неблокирующая имитация сетевого ожидания\n"
+                        "        return f'loaded:{doc_id}'               # возврат результата загрузки документа\n\n"
+                        "async def main(n_docs: int, limit: int):        # главная корутина-координатор\n"
+                        "    sem = asyncio.Semaphore(limit)              # создаём семафор с лимитом слотов\n"
+                        "    results = await asyncio.gather(*(fetch_doc(f'd{i}', sem) for i in range(n_docs)))  # конкурентный запуск\n"
+                        "    print(results)                              # вывод всех результатов в исходном порядке\n\n"
+                        "n_docs = int(input())                           # ввод количества документов для загрузки\n"
+                        "limit = int(input())                            # ввод лимита одновременных задач\n"
+                        "asyncio.run(main(n_docs, limit))                # запуск цикла событий asyncio\n"
                     ),
                     "expected_output": "['loaded:d0', 'loaded:d1', 'loaded:d2', 'loaded:d3']",
                     "line_breakdown": [
-                        "`async with sem:` гарантирует, что одновременно выполняется не более 2 запросов.",
+                        "`async with sem:` гарантирует, что одновременно выполняется не более `limit` запросов.",
                         "`asyncio.gather(...)` запускает все корутины конкурентно и сохраняет исходный порядок результатов.",
                     ],
                 },
@@ -304,27 +307,30 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: дескриптор валидации с __set_name__ (Гл. 20)",
-                    "input_data": "Класс Config с полями lr и epochs, проверяемыми дескриптором PositiveFloat",
+                    "input_data": "В stdin: learning rate (`0.001`) и weight_decay (`0.01`)",
+                    "stdin": "0.001\n0.01\n",
                     "code": (
-                        "class PositiveFloat:\n"
-                        "    def __set_name__(self, owner, name):\n"
-                        "        self.storage_name = '_' + name\n\n"
-                        "    def __get__(self, instance, owner=None):\n"
-                        "        if instance is None:\n"
-                        "            return self\n"
-                        "        return getattr(instance, self.storage_name)\n\n"
-                        "    def __set__(self, instance, value):\n"
-                        "        if value <= 0:\n"
-                        "            raise ValueError(f'{self.storage_name[1:]} должен быть > 0')\n"
-                        "        setattr(instance, self.storage_name, float(value))\n\n"
-                        "class TrainConfig:\n"
-                        "    lr = PositiveFloat()\n"
-                        "    weight_decay = PositiveFloat()\n"
-                        "    def __init__(self, lr, weight_decay):\n"
-                        "        self.lr = lr\n"
-                        "        self.weight_decay = weight_decay\n\n"
-                        "cfg = TrainConfig(0.001, 0.01)\n"
-                        "print(cfg.lr, cfg.weight_decay)\n"
+                        "class PositiveFloat:                            # класс-дескриптор для проверки чисел > 0\n"
+                        "    def __set_name__(self, owner, name):        # вызывается при создании управляемого класса\n"
+                        "        self.storage_name = '_' + name          # формируем имя скрытого поля хранения\n\n"
+                        "    def __get__(self, instance, owner=None):    # вызывается при чтении атрибута cfg.lr\n"
+                        "        if instance is None:                    # обращение через класс TrainConfig.lr\n"
+                        "            return self                         # возвращаем сам дескриптор\n"
+                        "        return getattr(instance, self.storage_name)  # читаем значение из экземпляра\n\n"
+                        "    def __set__(self, instance, value):         # вызывается при записи cfg.lr = value\n"
+                        "        if value <= 0:                          # проверка ограничения > 0\n"
+                        "            raise ValueError(f'{self.storage_name[1:]} должен быть > 0')  # ошибка валидации\n"
+                        "        setattr(instance, self.storage_name, float(value))  # сохранение проверенного float\n\n"
+                        "class TrainConfig:                              # управляемый класс конфигурации обучения\n"
+                        "    lr = PositiveFloat()                        # подключаем дескриптор для lr\n"
+                        "    weight_decay = PositiveFloat()              # подключаем дескриптор для weight_decay\n"
+                        "    def __init__(self, lr, weight_decay):       # конструктор конфига\n"
+                        "        self.lr = lr                            # запись проходит через __set__ дескриптора\n"
+                        "        self.weight_decay = weight_decay        # запись также проверяется дескриптором\n\n"
+                        "lr_in = float(input())                          # ввод дробного learning rate\n"
+                        "wd_in = float(input())                          # ввод дробного weight_decay\n"
+                        "cfg = TrainConfig(lr_in, wd_in)                 # создание проверенного конфига\n"
+                        "print(cfg.lr, cfg.weight_decay)                 # вывод сохранённых параметров\n"
                     ),
                     "expected_output": "0.001 0.01",
                     "line_breakdown": [

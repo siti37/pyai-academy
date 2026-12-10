@@ -9,8 +9,11 @@
 
 from __future__ import annotations
 
+import io
+import re
 import sys
 import time
+import tokenize
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,6 +22,33 @@ sys.path.insert(0, str(ROOT))
 from app.content import export_coverage_markdown, get_course_data
 from app.datasets import ensure_datasets
 from app.runner import check_task_solution, run_python_code
+
+
+def _check_example_style(code: str, stdin_text: str) -> list[str]:
+    """Проверяет, что пример использует input(), имеет stdin и русские комментарии на каждой непустой строке."""
+    issues: list[str] = []
+    if not stdin_text.strip():
+        issues.append("отсутствует непустой stdin")
+    if "input(" not in code:
+        issues.append("в коде нет явного ввода данных через input()")
+    comment_lines: dict[int, str] = {}
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(code).readline):
+            if tok.type == tokenize.COMMENT:
+                comment_lines[tok.start[0]] = tok.string
+    except tokenize.TokenError as exc:
+        issues.append(f"ошибка токенизации: {exc}")
+        return issues
+
+    for lineno, line in enumerate(code.splitlines(), 1):
+        if not line.strip():
+            continue
+        comment = comment_lines.get(lineno)
+        if not comment:
+            issues.append(f"строка {lineno} без комментария: {line.strip()!r}")
+        elif not re.search(r"[А-Яа-яЁё]", comment):
+            issues.append(f"строка {lineno} комментарий не на русском: {comment!r}")
+    return issues
 
 
 def main() -> int:
@@ -55,7 +85,14 @@ def main() -> int:
         for lesson in mod["lessons"]:
             for idx, ex in enumerate(lesson["examples"], 1):
                 ex_total += 1
-                res = run_python_code(ex["code"], stdin_text=ex.get("stdin", ""), timeout_sec=25)
+                stdin_text = ex.get("stdin", "")
+                style_issues = _check_example_style(ex["code"], stdin_text)
+                if style_issues:
+                    ex_failed.append((lesson["id"], ex["title"], "; ".join(style_issues)))
+                    print(f"  FAIL style {lesson['id']} #{idx}: {ex['title']}")
+                    for issue in style_issues:
+                        print(f"    - {issue}")
+                res = run_python_code(ex["code"], stdin_text=stdin_text, timeout_sec=25)
                 if not res["ok"]:
                     ex_failed.append((lesson["id"], ex["title"], res["stderr"]))
                     print(f"  FAIL example {lesson['id']} #{idx}: {ex['title']}\n{res['stderr']}")
@@ -63,7 +100,8 @@ def main() -> int:
                     actual = res["stdout"].strip()
                     expected = ex["expected_output"].strip()
                     if actual != expected:
-                        print(f"  WARN output diff in {lesson['id']} #{idx} ({ex['title']}):\n    expected: {expected!r}\n    actual:   {actual!r}")
+                        ex_failed.append((lesson["id"], ex["title"], f"output mismatch: {actual!r} != {expected!r}"))
+                        print(f"  FAIL output diff in {lesson['id']} #{idx} ({ex['title']}):\n    expected: {expected!r}\n    actual:   {actual!r}")
     print(f"Проверено примеров: {ex_total}, упало: {len(ex_failed)}")
 
     print("\n=== 4. Проверка эталонных решений и тестов всех кодовых задач ===")

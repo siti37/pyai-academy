@@ -150,12 +150,12 @@ MODULE = {
                     "input_data": "3 строки в stdin: имя товара (`Ноутбук`), цена `float` (`49990.5`), количество `int` (`2`)",
                     "stdin": "Ноутбук\n49990.5\n2\n",
                     "code": (
-                        "product = input()          # читает строку 'Ноутбук'\n"
-                        "price = float(input())     # читает '49990.5' и превращает в float 49990.5\n"
-                        "qty = int(input())         # читает '2' и превращает в int 2\n\n"
-                        "total = price * qty\n"
-                        "print(f'Товар: {product}')\n"
-                        "print(f'Итого: {total:.2f} руб.')\n"
+                        "product = input()                               # ввод строкового названия товара\n"
+                        "price = float(input())                          # ввод дробного числа (цена)\n"
+                        "qty = int(input())                              # ввод целого числа (количество)\n\n"
+                        "total = price * qty                             # вычисление общей стоимости\n"
+                        "print(f'Товар: {product}')                      # вывод названия через f-строку\n"
+                        "print(f'Итого: {total:.2f} руб.')               # вывод суммы с округлением до 2 знаков\n"
                     ),
                     "expected_output": "Товар: Ноутбук\nИтого: 99981.00 руб.",
                     "line_breakdown": [
@@ -167,19 +167,21 @@ MODULE = {
                 },
                 {
                     "title": "Пример 2: арифметика (//, %, **), округление и сравнение float",
-                    "input_data": "В stdin: общее число секунд `3665`",
-                    "stdin": "3665\n",
+                    "input_data": "В stdin: общее число секунд (`3665`), затем два дробных числа (`0.1` и `0.2`)",
+                    "stdin": "3665\n0.1\n0.2\n",
                     "code": (
-                        "import math\n\n"
-                        "total_sec = int(input())\n"
-                        "hours = total_sec // 3600\n"
-                        "minutes = (total_sec % 3600) // 60\n"
-                        "seconds = total_sec % 60\n"
-                        "print(f'{hours} ч {minutes} мин {seconds} сек')\n"
-                        "print('0.1 + 0.2 == 0.3:', 0.1 + 0.2 == 0.3)\n"
-                        "print('math.isclose(0.1 + 0.2, 0.3):', math.isclose(0.1 + 0.2, 0.3))\n"
+                        "import math                                     # импорт модуля math для функции isclose\n\n"
+                        "total_sec = int(input())                        # ввод целого числа секунд\n"
+                        "a = float(input())                              # ввод первого дробного числа\n"
+                        "b = float(input())                              # ввод второго дробного числа\n"
+                        "hours = total_sec // 3600                       # целое число часов (деление без остатка)\n"
+                        "minutes = (total_sec % 3600) // 60              # целое число оставшихся минут\n"
+                        "seconds = total_sec % 60                        # остаток секунд\n"
+                        "print(f'{hours} ч {minutes} мин {seconds} сек') # вывод разложенного времени\n"
+                        "print('a + b == 0.3:', a + b == 0.3)            # прямое сравнение float (даёт False)\n"
+                        "print('isclose(a + b, 0.3):', math.isclose(a + b, 0.3))  # безопасное сравнение float\n"
                     ),
-                    "expected_output": "1 ч 1 мин 5 сек\n0.1 + 0.2 == 0.3: False\nmath.isclose(0.1 + 0.2, 0.3): True",
+                    "expected_output": "1 ч 1 мин 5 сек\na + b == 0.3: False\nisclose(a + b, 0.3): True",
                     "line_breakdown": [
                         "`//` берёт целую часть от деления, `%` — остаток.",
                         "`math.isclose(...)` — безопасный способ сравнивать дробные числа.",
@@ -187,19 +189,19 @@ MODULE = {
                 },
                 {
                     "title": "Пример 3: ветвления if / elif / else с чтением через float(input())",
-                    "input_data": "В stdin: сумма заказа `6200.0` и город `Москва`",
+                    "input_data": "В stdin: сумма заказа (`6200.0`) и город (`Москва`)",
                     "stdin": "6200.0\nМосква\n",
                     "code": (
-                        "amount = float(input())\n"
-                        "city = input().strip()\n\n"
-                        "if amount >= 10000:\n"
-                        "    tier = 'крупный'\n"
-                        "elif amount >= 5000:\n"
-                        "    tier = 'средний'\n"
-                        "else:\n"
-                        "    tier = 'базовый'\n\n"
-                        "free_delivery = (city == 'Москва') and (amount >= 5000)\n"
-                        "print(f'Категория: {tier}, бесплатная доставка: {free_delivery}')\n"
+                        "amount = float(input())                         # ввод дробной суммы заказа\n"
+                        "city = input().strip()                          # ввод названия города без крайних пробелов\n\n"
+                        "if amount >= 10000:                             # проверка верхнего порога (>= 10000)\n"
+                        "    tier = 'крупный'                            # присваиваем категорию крупного заказа\n"
+                        "elif amount >= 5000:                            # проверка среднего порога (>= 5000)\n"
+                        "    tier = 'средний'                            # присваиваем категорию среднего заказа\n"
+                        "else:                                           # все остальные суммы (< 5000)\n"
+                        "    tier = 'базовый'                            # присваиваем базовую категорию\n\n"
+                        "free_delivery = (city == 'Москва') and (amount >= 5000)  # логическое И для бесплатной доставки\n"
+                        "print(f'Категория: {tier}, бесплатная доставка: {free_delivery}')  # вывод результата\n"
                     ),
                     "expected_output": "Категория: средний, бесплатная доставка: True",
                     "line_breakdown": [
@@ -210,26 +212,28 @@ MODULE = {
                 },
                 {
                     "title": "Пример 4: оформление логики в функцию def + return + проверка ошибок raise ValueError",
-                    "input_data": "Вызов `delivery_cost(amount, city, weight_kg)` на трёх разных заказах",
+                    "input_data": "В stdin: сумма (`4800`), город (`Москва`), вес кг (`4.5`)",
+                    "stdin": "4800\nМосква\n4.5\n",
                     "code": (
-                        "def delivery_cost(amount: float, city: str, weight_kg: float) -> int:\n"
-                        "    if amount < 0 or weight_kg <= 0:\n"
-                        "        raise ValueError('Сумма и вес должны быть корректны')\n"
-                        "    if city in ('Москва', 'Санкт-Петербург'):\n"
-                        "        return 0 if amount >= 5000 else 390\n"
-                        "    base = 550\n"
-                        "    if weight_kg > 5:\n"
-                        "        base += 200\n"
-                        "    return base\n\n"
-                        "print(delivery_cost(4800, 'Москва', 4.5))\n"
-                        "print(delivery_cost(5200, 'Москва', 2.0))\n"
-                        "print(delivery_cost(3000, 'Казань', 6.2))\n"
+                        "def delivery_cost(amount: float, city: str, weight_kg: float) -> int:  # объявление функции с типами\n"
+                        "    if amount < 0 or weight_kg <= 0:            # проверка корректности входных значений\n"
+                        "        raise ValueError('Некорректные данные') # выброс исключения при неверном вводе\n"
+                        "    if city in ('Москва', 'Санкт-Петербург'):   # проверка принадлежности города к столицам\n"
+                        "        return 0 if amount >= 5000 else 390     # тернарный возврат: 0 при заказе от 5000\n"
+                        "    base = 550                                  # базовый тариф для регионов\n"
+                        "    if weight_kg > 5:                           # проверка перевеса свыше 5 кг\n"
+                        "        base += 200                             # доплата 200 руб. за тяжёлую посылку\n"
+                        "    return base                                 # возврат итоговой стоимости доставки\n\n"
+                        "amount = float(input())                         # ввод суммы заказа\n"
+                        "city = input().strip()                          # ввод города доставки\n"
+                        "weight_kg = float(input())                      # ввод веса посылки в килограммах\n"
+                        "print('Стоимость доставки:', delivery_cost(amount, city, weight_kg))  # вызов функции и вывод\n"
                     ),
-                    "expected_output": "390\n0\n750",
+                    "expected_output": "Стоимость доставки: 390",
                     "line_breakdown": [
                         "Ранний `if ...: raise ValueError(...)` отсекает некорректные входные данные.",
                         "Ключевое слово `return` немедленно завершает функцию и отдаёт результат.",
-                        "Тернарная запись `0 if amount >= 5000 else 390` — короткая форма `if/else` в одну строку.",
+                        "Аргументы считываются из `input()` и передаются в `delivery_cost(...)`.",
                     ],
                 },
             ],
@@ -508,13 +512,13 @@ MODULE = {
                     "input_data": "В stdin: числа `10`, `25`, `15`, `0` (0 — признак конца ввода)",
                     "stdin": "10\n25\n15\n0\n",
                     "code": (
-                        "nums = []\n"
-                        "val = int(input())\n"
-                        "while val != 0:\n"
-                        "    nums.append(val)\n"
-                        "    val = int(input())\n\n"
-                        "print('Список:', nums)\n"
-                        "print('Сумма:', sum(nums), '| Срез первых двух:', nums[:2])\n"
+                        "nums = []                                       # создаём пустой список для накопления чисел\n"
+                        "val = int(input())                              # ввод первого целого числа\n"
+                        "while val != 0:                                 # повторяем цикл, пока не введён 0\n"
+                        "    nums.append(val)                            # добавляем число в конец списка\n"
+                        "    val = int(input())                          # ввод следующего целого числа\n\n"
+                        "print('Список:', nums)                          # вывод собранного списка\n"
+                        "print('Сумма:', sum(nums), '| Срез первых двух:', nums[:2])  # вывод суммы и среза\n"
                     ),
                     "expected_output": "Список: [10, 25, 15]\nСумма: 50 | Срез первых двух: [10, 25]",
                     "line_breakdown": [
@@ -525,37 +529,39 @@ MODULE = {
                 },
                 {
                     "title": "Пример 2: распаковка кортежей, списковое включение и Counter",
-                    "input_data": "События лога: `[('Москва', 'ok'), ('Казань', 'err'), ('Москва', 'ok')]`",
+                    "input_data": "В stdin: число событий `3` и строки формата `город статус`",
+                    "stdin": "3\nМосква ok\nКазань err\nМосква ok\n",
                     "code": (
-                        "from collections import Counter\n\n"
-                        "events = [('Москва', 'ok'), ('Казань', 'err'), ('Москва', 'ok')]\n"
-                        "ok_cities = [city for city, status in events if status == 'ok']\n"
-                        "counts = Counter(ok_cities)\n"
-                        "print('Успешные города:', ok_cities)\n"
-                        "print('Частоты:', dict(counts))\n"
+                        "from collections import Counter                 # импорт Counter для подсчёта частот\n\n"
+                        "n = int(input())                                # ввод количества записей лога\n"
+                        "events = [tuple(input().split()) for _ in range(n)]  # чтение n пар (город, статус)\n"
+                        "ok_cities = [city for city, status in events if status == 'ok']  # отбор успешных городов\n"
+                        "counts = Counter(ok_cities)                     # подсчёт частоты каждого города\n"
+                        "print('Успешные города:', ok_cities)            # вывод отфильтрованного списка\n"
+                        "print('Частоты:', dict(counts))                 # вывод словаря частот\n"
                     ),
                     "expected_output": "Успешные города: ['Москва', 'Москва']\nЧастоты: {'Москва': 2}",
                     "line_breakdown": [
+                        "`n = int(input())` задаёт, сколько строк считать в цикле.",
                         "`for city, status in events` — распаковка каждого кортежа прямо в заголовке спискового включения.",
                         "`Counter(ok_cities)` — подсчёт частот без ручного цикла.",
                     ],
                 },
                 {
                     "title": "Пример 3 (реалистичный): инвертированный индекс через defaultdict(set) и пересечение &",
-                    "input_data": "3 коротких русских документа и поисковый запрос из двух слов",
+                    "input_data": "В stdin: число документов `3`, строки `id: текст` и 2 слова запроса",
+                    "stdin": "3\nd1: доставка москва курьер\nd2: возврат гарантия москва\nd3: доставка казань сдэк\nдоставка москва\n",
                     "code": (
-                        "from collections import defaultdict\n\n"
-                        "docs = {\n"
-                        "    'd1': 'доставка москва курьер',\n"
-                        "    'd2': 'возврат гарантия москва',\n"
-                        "    'd3': 'доставка казань сдэк',\n"
-                        "}\n"
-                        "index = defaultdict(set)\n"
-                        "for doc_id, text in docs.items():\n"
-                        "    for word in text.split():\n"
-                        "        index[word].add(doc_id)\n\n"
-                        "matches = index['доставка'] & index['москва']\n"
-                        "print('Найдено по обоим словам:', sorted(matches))\n"
+                        "from collections import defaultdict             # импорт defaultdict для словаря множеств\n\n"
+                        "n = int(input())                                # ввод количества документов\n"
+                        "index = defaultdict(set)                        # словарь: слово -> множество doc_id\n"
+                        "for _ in range(n):                              # цикл чтения всех документов\n"
+                        "    doc_id, text = input().split(':', 1)        # разделение строки на id и текст\n"
+                        "    for word in text.split():                   # перебор слов документа\n"
+                        "        index[word].add(doc_id.strip())         # добавление doc_id в множество слова\n"
+                        "w1, w2 = input().split()                        # ввод двух поисковых слов\n"
+                        "matches = index[w1] & index[w2]                 # пересечение множеств (O(min(len)))\n"
+                        "print('Найдено по обоим словам:', sorted(matches))  # вывод отсортированных совпадений\n"
                     ),
                     "expected_output": "Найдено по обоим словам: ['d1']",
                     "line_breakdown": [
@@ -823,42 +829,47 @@ MODULE = {
             "examples": [
                 {
                     "title": "Пример 1: UTF-8, NFD vs NFC и перехват UnicodeDecodeError",
-                    "input_data": "Слово «йод» в NFC и NFD + байты в кодировке CP1251",
+                    "input_data": "В stdin: слово с диакритикой (`йод`) и слово для кодирования в CP1251 (`Привет`)",
+                    "stdin": "йод\nПривет\n",
                     "code": (
-                        "import unicodedata\n\n"
-                        "nfc = 'йод'\n"
-                        "nfd = unicodedata.normalize('NFD', nfc)\n"
-                        "print('Равны без нормализации:', nfc == nfd, len(nfc), len(nfd))\n"
-                        "print('Равны после NFC:', unicodedata.normalize('NFC', nfd) == nfc)\n\n"
-                        "cp_bytes = 'Привет'.encode('cp1251')\n"
-                        "try:\n"
-                        "    text = cp_bytes.decode('utf-8')\n"
-                        "except UnicodeDecodeError:\n"
-                        "    text = cp_bytes.decode('cp1251')\n"
-                        "print('Декодировано:', text)\n"
+                        "import unicodedata                              # импорт модуля нормализации Unicode\n\n"
+                        "nfc = input().strip()                           # ввод слова в канонической форме NFC\n"
+                        "word_cp = input().strip()                       # ввод второго слова для теста CP1251\n"
+                        "nfd = unicodedata.normalize('NFD', nfc)         # раскладываем символы на базовые + знак\n"
+                        "print('Равны без нормализации:', nfc == nfd, len(nfc), len(nfd))  # сравнение NFC и NFD\n"
+                        "print('Равны после NFC:', unicodedata.normalize('NFC', nfd) == nfc)  # после приведения к NFC\n\n"
+                        "cp_bytes = word_cp.encode('cp1251')             # кодируем строку в байты Windows-1251\n"
+                        "try:                                            # пробуем декодировать как UTF-8\n"
+                        "    text = cp_bytes.decode('utf-8')             # вызовет UnicodeDecodeError для кириллицы CP1251\n"
+                        "except UnicodeDecodeError:                      # перехватываем конкретную ошибку кодировки\n"
+                        "    text = cp_bytes.decode('cp1251')            # декодируем правильной кодировкой cp1251\n"
+                        "print('Декодировано:', text)                    # вывод восстановленного текста\n"
                     ),
                     "expected_output": "Равны без нормализации: False 3 4\nРавны после NFC: True\nДекодировано: Привет",
                     "line_breakdown": [
-                        "`normalize('NFD', 'йод')` раскладывает `'й'` на `'и'` и диакритический знак — длина становится 4.",
+                        "`normalize('NFD', nfc)` раскладывает `'й'` на `'и'` и диакритический знак — длина становится 4.",
                         "При попытке декодировать байты CP1251 как UTF-8 срабатывает `UnicodeDecodeError`, и мы переходим к запасной ветви `cp1251`.",
                     ],
                 },
                 {
                     "title": "Пример 2: безопасная загрузка JSONL-лога с подсчётом битых строк",
-                    "input_data": "Файл с 2 валидными JSON-строками и 1 повреждённой",
+                    "input_data": "В stdin: число строк лога `3` и сами строки (2 валидных JSON и 1 битая)",
+                    "stdin": "3\n{\"id\": 1, \"msg\": \"ок\"}\nBROKEN\n{\"id\": 2, \"msg\": \"готово\"}\n",
                     "code": (
-                        "import json\n"
-                        "from pathlib import Path\n\n"
-                        "p = Path('sample_log.jsonl')\n"
-                        "p.write_text('{\"id\": 1, \"msg\": \"ок\"}\\nBROKEN\\n{\"id\": 2, \"msg\": \"готово\"}\\n', encoding='utf-8')\n\n"
-                        "records, errors = [], 0\n"
-                        "with p.open('r', encoding='utf-8') as f:\n"
-                        "    for line in f:\n"
-                        "        try:\n"
-                        "            records.append(json.loads(line))\n"
-                        "        except json.JSONDecodeError:\n"
-                        "            errors += 1\n\n"
-                        "print('Прочитано:', len(records), 'Ошибок:', errors)\n"
+                        "import json                                     # импорт модуля разбора JSON\n"
+                        "from pathlib import Path                        # импорт Path для работы с файлами\n\n"
+                        "n = int(input())                                # ввод количества строк лога\n"
+                        "lines = [input() for _ in range(n)]             # чтение всех строк лога из stdin\n"
+                        "p = Path('sample_log.jsonl')                    # путь к временному файлу лога\n"
+                        "p.write_text('\\n'.join(lines) + '\\n', encoding='utf-8')  # запись файла в UTF-8\n\n"
+                        "records, errors = [], 0                         # список валидных записей и счётчик ошибок\n"
+                        "with p.open('r', encoding='utf-8') as f:        # безопасное открытие файла с автозакрытием\n"
+                        "    for line in f:                              # построчное чтение файла\n"
+                        "        try:                                    # попытка разобрать строку как JSON\n"
+                        "            records.append(json.loads(line))    # добавление разобранного словаря\n"
+                        "        except json.JSONDecodeError:            # перехват битого JSON\n"
+                        "            errors += 1                         # увеличение счётчика битых строк\n\n"
+                        "print('Прочитано:', len(records), 'Ошибок:', errors)  # вывод итоговой сводки\n"
                     ),
                     "expected_output": "Прочитано: 2 Ошибок: 1",
                     "line_breakdown": [
@@ -1099,36 +1110,42 @@ MODULE = {
             ],
             "examples": [
                 {
-                    "title": "Пример 1: аннотации типов, zip() и интроспекция __annotations__",
-                    "input_data": "Функция подсчёта среднего и попарное сравнение через `zip()`",
+                    "title": "Пример 1: аннотации типов, ввод списка чисел и интроспекция __annotations__",
+                    "input_data": "В stdin: числа через пробел (`10.0 20.0 30.0`)",
+                    "stdin": "10.0 20.0 30.0\n",
                     "code": (
-                        "def safe_mean(values: list[float]) -> float | None:\n"
-                        "    if not values:\n"
-                        "        return None\n"
-                        "    return sum(values) / len(values)\n\n"
-                        "print('Среднее:', safe_mean([10.0, 20.0, 30.0]))\n"
-                        "print('Пустой список:', safe_mean([]))\n"
-                        "print('Аннотации:', safe_mean.__annotations__)\n"
+                        "def safe_mean(values: list[float]) -> float | None:  # функция с аннотациями Python 3.12\n"
+                        "    if not values:                              # защита от пустого списка (деления на 0)\n"
+                        "        return None                             # возврат None для пустой выборки\n"
+                        "    return sum(values) / len(values)            # расчёт среднего арифметического\n\n"
+                        "nums = [float(x) for x in input().split()]      # ввод дробных чисел из одной строки\n"
+                        "print('Среднее:', safe_mean(nums))              # вывод среднего по введённым числам\n"
+                        "print('Пустой список:', safe_mean([]))          # проверка граничного случая\n"
+                        "print('Аннотации:', safe_mean.__annotations__)  # просмотр словаря типов функции\n"
                     ),
                     "expected_output": "Среднее: 20.0\nПустой список: None\nАннотации: {'values': list[float], 'return': float | None}",
                     "line_breakdown": [
                         "`float | None` — современный синтаксис объединения типов в Python 3.10+.",
-                        "`__annotations__` показывает словарь аннотаций, доступный во время выполнения.",
+                        "`[float(x) for x in input().split()]` — удобный способ считать строку чисел сразу в список `float`.",
                     ],
                 },
                 {
-                    "title": "Пример 2: проверка функции с помощью assert и try/except ValueError",
-                    "input_data": "Функция деления списка на пары и 3 автотеста",
+                    "title": "Пример 2: проверка функции батчинга с помощью assert",
+                    "input_data": "В stdin: числа списка (`1 2 3 4 5`) и размер батча (`2`)",
+                    "stdin": "1 2 3 4 5\n2\n",
                     "code": (
-                        "def split_chunks(items: list, size: int) -> list[list]:\n"
-                        "    if size <= 0:\n"
-                        "        raise ValueError('size > 0')\n"
-                        "    return [items[i:i + size] for i in range(0, len(items), size)]\n\n"
-                        "assert split_chunks([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]\n"
-                        "assert split_chunks([], 2) == []\n"
-                        "print('Все assert-проверки успешно пройдены!')\n"
+                        "def split_chunks(items: list, size: int) -> list[list]:  # деление списка на батчи\n"
+                        "    if size <= 0:                               # запрет неположительного размера батча\n"
+                        "        raise ValueError('size > 0')            # сигнал об ошибке аргумента\n"
+                        "    return [items[i:i + size] for i in range(0, len(items), size)]  # нарезка срезами\n\n"
+                        "data = [int(x) for x in input().split()]        # ввод элементов списка\n"
+                        "batch_size = int(input())                       # ввод целого размера батча\n"
+                        "batches = split_chunks(data, batch_size)        # получение батчей\n"
+                        "assert batches == [[1, 2], [3, 4], [5]]         # автопроверка ожидаемого разбиения\n"
+                        "assert split_chunks([], batch_size) == []       # проверка пустого списка\n"
+                        "print('Батчи:', batches, '| assert OK!')        # вывод результата после успешных тестов\n"
                     ),
-                    "expected_output": "Все assert-проверки успешно пройдены!",
+                    "expected_output": "Батчи: [[1, 2], [3, 4], [5]] | assert OK!",
                     "line_breakdown": [
                         "`range(0, len(items), size)` выдаёт стартовые индексы `0, 2, 4`.",
                         "`assert условие` ничего не печатает при успехе и сразу выбрасывает `AssertionError` при ошибке.",

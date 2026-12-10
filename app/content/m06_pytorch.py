@@ -80,14 +80,17 @@ MODULE = {
             "examples": [
                 {
                     "title": "Минимальный пример: проверка формулы Приложения Г (PDF 649) через PyTorch autograd",
-                    "input_data": "$f(x, y) = x^2 y + y + 2$ в точке $x=3, y=4$",
+                    "input_data": "x = 3.0, y = 4.0 (вводятся построчно через input())",
+                    "stdin": "3.0\n4.0\n",
                     "code": (
-                        "import torch\n\n"
-                        "x = torch.tensor(3.0, requires_grad=True)\n"
-                        "y = torch.tensor(4.0, requires_grad=True)\n"
-                        "f = (x ** 2) * y + y + 2\n"
-                        "f.backward()\n"
-                        "print(f'f={f.item():.1f}, df/dx={x.grad.item():.1f}, df/dy={y.grad.item():.1f}')\n"
+                        "import torch  # подключаем библиотеку PyTorch\n\n"
+                        "x_val = float(input())  # ввод вещественного значения x\n"
+                        "y_val = float(input())  # ввод вещественного значения y\n"
+                        "x = torch.tensor(x_val, requires_grad=True)  # создаём тензор x с отслеживанием градиентов\n"
+                        "y = torch.tensor(y_val, requires_grad=True)  # создаём тензор y с отслеживанием градиентов\n"
+                        "f = (x ** 2) * y + y + 2  # вычисляем значение функции f(x, y) = x^2*y + y + 2\n"
+                        "f.backward()  # обратный проход: вычисляем частные производные df/dx и df/dy\n"
+                        "print(f'f={f.item():.1f}, df/dx={x.grad.item():.1f}, df/dy={y.grad.item():.1f}')  # печатаем результат и градиенты\n"
                     ),
                     "expected_output": "f=42.0, df/dx=24.0, df/dy=10.0",
                     "line_breakdown": [
@@ -283,25 +286,28 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: Dataset + DataLoader + MLP на задаче XOR",
-                    "input_data": "4 точки таблицы истинности XOR (повторены для батчей)",
+                    "input_data": "Число эпох (120) и скорость обучения lr (0.05) построчно",
+                    "stdin": "120\n0.05\n",
                     "code": (
-                        "import torch\n"
-                        "import torch.nn as nn\n"
-                        "from torch.utils.data import TensorDataset, DataLoader\n\n"
-                        "torch.manual_seed(42)\n"
-                        "X = torch.tensor([[0.,0.],[0.,1.],[1.,0.],[1.,1.]])\n"
-                        "y = torch.tensor([0, 1, 1, 0], dtype=torch.long)\n"
-                        "loader = DataLoader(TensorDataset(X, y), batch_size=4, shuffle=True)\n\n"
-                        "model = nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 2))\n"
-                        "opt = torch.optim.Adam(model.parameters(), lr=0.05)\n"
-                        "loss_fn = nn.CrossEntropyLoss()\n"
-                        "for _ in range(120):\n"
-                        "    for xb, yb in loader:\n"
-                        "        opt.zero_grad()\n"
-                        "        loss_fn(model(xb), yb).backward()\n"
-                        "        opt.step()\n"
-                        "preds = model(X).argmax(dim=1).tolist()\n"
-                        "print('XOR прогнозы:', preds)\n"
+                        "import torch  # подключаем PyTorch\n"
+                        "import torch.nn as nn  # модуль слоёв и функций потерь нейросетей\n"
+                        "from torch.utils.data import TensorDataset, DataLoader  # классы датасета и батч-загрузчика\n\n"
+                        "epochs = int(input())  # ввод числа эпох обучения\n"
+                        "lr = float(input())  # ввод скорости обучения (learning rate)\n"
+                        "torch.manual_seed(42)  # фиксируем seed для воспроизводимости весов\n"
+                        "X = torch.tensor([[0., 0.], [0., 1.], [1., 0.], [1., 1.]])  # входная таблица истинности XOR\n"
+                        "y = torch.tensor([0, 1, 1, 0], dtype=torch.long)  # целевые метки классов XOR\n"
+                        "loader = DataLoader(TensorDataset(X, y), batch_size=4, shuffle=True)  # загрузчик перемешанных батчей\n\n"
+                        "model = nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 2))  # двухслойный MLP с активацией ReLU\n"
+                        "opt = torch.optim.Adam(model.parameters(), lr=lr)  # оптимизатор Adam для весов модели\n"
+                        "loss_fn = nn.CrossEntropyLoss()  # кросс-энтропия для классификации\n"
+                        "for _ in range(epochs):  # цикл по эпохам обучения\n"
+                        "    for xb, yb in loader:  # перебираем мини-батчи из DataLoader\n"
+                        "        opt.zero_grad()  # обнуляем градиенты с предыдущего шага\n"
+                        "        loss_fn(model(xb), yb).backward()  # считаем loss и вычисляем градиенты\n"
+                        "        opt.step()  # обновляем параметры модели\n"
+                        "preds = model(X).argmax(dim=1).tolist()  # выбираем индекс класса с максимальным логитом\n"
+                        "print('XOR прогнозы:', preds)  # выводим предсказания на всех 4 точках XOR\n"
                     ),
                     "expected_output": "XOR прогнозы: [0, 1, 1, 0]",
                     "line_breakdown": [
@@ -503,17 +509,20 @@ MODULE = {
             "examples": [
                 {
                     "title": "Промежуточные формы тензоров в CNN и LSTM (PyTorch 2.15)",
-                    "input_data": "Мини-батч изображений `(2, 1, 16, 16)` и последовательность `(2, 6, 8)`",
+                    "input_data": "Строка 1: батч, высота, ширина (2 16 16); строка 2: батч, длина, размерность (2 6 8)",
+                    "stdin": "2 16 16\n2 6 8\n",
                     "code": (
-                        "import torch\n"
-                        "import torch.nn as nn\n\n"
-                        "img = torch.randn(2, 1, 16, 16)\n"
-                        "conv = nn.Sequential(nn.Conv2d(1, 8, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2))\n"
-                        "print('CNN выход:', tuple(conv(img).shape))\n\n"
-                        "seq = torch.randn(2, 6, 8)\n"
-                        "lstm = nn.LSTM(input_size=8, hidden_size=12, batch_first=True)\n"
-                        "out, (h_n, c_n) = lstm(seq)\n"
-                        "print('LSTM out:', tuple(out.shape), '| h_n:', tuple(h_n.shape))\n"
+                        "import torch  # подключаем PyTorch\n"
+                        "import torch.nn as nn  # модуль слоёв нейросетей\n\n"
+                        "b_img, h, w = map(int, input().split())  # ввод размера батча, высоты и ширины картинки\n"
+                        "b_seq, t_steps, dim = map(int, input().split())  # ввод батча, числа шагов и размерности признаков\n"
+                        "img = torch.randn(b_img, 1, h, w)  # генерируем батч 1-канальных изображений\n"
+                        "conv = nn.Sequential(nn.Conv2d(1, 8, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2))  # свёрточный блок с пулингом\n"
+                        "print('CNN выход:', tuple(conv(img).shape))  # печатаем форму выходного тензора CNN\n\n"
+                        "seq = torch.randn(b_seq, t_steps, dim)  # генерируем батч последовательностей\n"
+                        "lstm = nn.LSTM(input_size=dim, hidden_size=12, batch_first=True)  # слой LSTM с batch на 0-й оси\n"
+                        "out, (h_n, c_n) = lstm(seq)  # прогоняем последовательность через LSTM\n"
+                        "print('LSTM out:', tuple(out.shape), '| h_n:', tuple(h_n.shape))  # печатаем формы выходов LSTM\n"
                     ),
                     "expected_output": "CNN выход: (2, 8, 8, 8)\nLSTM out: (2, 6, 12) | h_n: (1, 2, 12)",
                     "line_breakdown": [
@@ -728,24 +737,27 @@ MODULE = {
             "examples": [
                 {
                     "title": "Шаблон функции оценки точности модели на валидационном DataLoader",
-                    "input_data": "Модель и валидационный `DataLoader`",
+                    "input_data": "Число примеров (10) и размер батча (5) построчно",
+                    "stdin": "10\n5\n",
                     "code": (
-                        "import torch\n"
-                        "import torch.nn as nn\n"
-                        "from torch.utils.data import TensorDataset, DataLoader\n\n"
-                        "def eval_accuracy(model: nn.Module, loader: DataLoader) -> float:\n"
-                        "    model.eval()\n"
-                        "    correct, total = 0, 0\n"
-                        "    with torch.no_grad():\n"
-                        "        for xb, yb in loader:\n"
-                        "            preds = model(xb).argmax(dim=1)\n"
-                        "            correct += int((preds == yb).sum().item())\n"
-                        "            total += len(yb)\n"
-                        "    return round(correct / max(total, 1), 4)\n\n"
-                        "torch.manual_seed(0)\n"
-                        "m = nn.Linear(2, 2)\n"
-                        "dl = DataLoader(TensorDataset(torch.randn(10, 2), torch.zeros(10, dtype=torch.long)), batch_size=5)\n"
-                        "print('Eval acc:', eval_accuracy(m, dl))\n"
+                        "import torch  # подключаем PyTorch\n"
+                        "import torch.nn as nn  # модуль нейросетевых слоёв\n"
+                        "from torch.utils.data import TensorDataset, DataLoader  # датасет и загрузчик батчей\n\n"
+                        "def eval_accuracy(model: nn.Module, loader: DataLoader) -> float:  # функция оценки точности\n"
+                        "    model.eval()  # переводим модель в режим валидации (выключаем Dropout/BatchNorm)\n"
+                        "    correct, total = 0, 0  # счётчики верных предсказаний и всех примеров\n"
+                        "    with torch.no_grad():  # отключаем запись графа градиентов для экономии памяти\n"
+                        "        for xb, yb in loader:  # перебираем валидационные батчи\n"
+                        "            preds = model(xb).argmax(dim=1)  # выбираем класс с наибольшим логитом\n"
+                        "            correct += int((preds == yb).sum().item())  # добавляем число совпадений\n"
+                        "            total += len(yb)  # увеличиваем общее число примеров\n"
+                        "    return round(correct / max(total, 1), 4)  # возвращаем округлённую точность\n\n"
+                        "n_samples = int(input())  # ввод числа примеров в выборке\n"
+                        "batch_size = int(input())  # ввод размера мини-батча\n"
+                        "torch.manual_seed(0)  # фиксируем seed для воспроизводимости\n"
+                        "m = nn.Linear(2, 2)  # линейный классификатор на 2 признака и 2 класса\n"
+                        "dl = DataLoader(TensorDataset(torch.randn(n_samples, 2), torch.zeros(n_samples, dtype=torch.long)), batch_size=batch_size)  # собираем DataLoader\n"
+                        "print('Eval acc:', eval_accuracy(m, dl))  # выводим итоговую точность на валидации\n"
                     ),
                     "expected_output": "Eval acc: 0.4",
                     "line_breakdown": [

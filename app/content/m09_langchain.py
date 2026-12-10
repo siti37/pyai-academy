@@ -52,22 +52,24 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: LCEL-цепочка + валидация ответа через Pydantic",
-                    "input_data": "Обращение клиента о возврате крупной суммы",
+                    "input_data": "Строка обращения клиента через input()",
+                    "stdin": "Хочу возврат ноутбука на сумму 60000 рублей\n",
                     "code": (
-                        "import json\n"
-                        "from pydantic import BaseModel\n"
-                        "from langchain_core.prompts import ChatPromptTemplate\n"
-                        "from langchain_core.output_parsers import StrOutputParser\n"
-                        "from app.edu_runtime import get_edu_chat_model\n\n"
-                        "class TicketRoute(BaseModel):\n"
-                        "    topic: str\n"
-                        "    needs_human: bool\n"
-                        "    confidence: float\n\n"
-                        "prompt = ChatPromptTemplate.from_template('Классифицируй обращение и верни JSON: {query}')\n"
-                        "chain = prompt | get_edu_chat_model() | StrOutputParser()\n"
-                        "raw = chain.invoke({'query': 'Хочу возврат ноутбука на сумму 60000 рублей'})\n"
-                        "parsed = TicketRoute(**json.loads(raw))\n"
-                        "print(parsed.topic, parsed.needs_human)\n"
+                        "import json  # модуль для разбора JSON-строки ответа\n"
+                        "from pydantic import BaseModel  # базовый класс схемы валидации Pydantic\n"
+                        "from langchain_core.prompts import ChatPromptTemplate  # шаблон промта LangChain\n"
+                        "from langchain_core.output_parsers import StrOutputParser  # парсер текстового вывода LLM\n"
+                        "from app.edu_runtime import get_edu_chat_model  # учебная детерминированная LLM\n\n"
+                        "class TicketRoute(BaseModel):  # описываем строгую схему ответа маршрутизатора\n"
+                        "    topic: str  # тематика обращения\n"
+                        "    needs_human: bool  # нужна ли эскалация на оператора\n"
+                        "    confidence: float  # уверенность классификации (0..1)\n\n"
+                        "query = input()  # ввод текста обращения клиента\n"
+                        "prompt = ChatPromptTemplate.from_template('Классифицируй обращение и верни JSON: {query}')  # шаблон запроса\n"
+                        "chain = prompt | get_edu_chat_model() | StrOutputParser()  # собираем LCEL-цепочку через оператор |\n"
+                        "raw = chain.invoke({'query': query})  # запускаем цепочку на введённом обращении\n"
+                        "parsed = TicketRoute(**json.loads(raw))  # валидируем JSON через модель Pydantic\n"
+                        "print(parsed.topic, parsed.needs_human)  # выводим тему и флаг эскалации\n"
                     ),
                     "expected_output": "возврат True",
                     "line_breakdown": [
@@ -256,22 +258,24 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: полный мини-RAG по базе знаний ru_docs.json",
-                    "input_data": "Вопрос: «Сколько дней действует возврат исправной техники?»",
+                    "input_data": "Строка 1: вопрос пользователя; строка 2: число документов top_k (2)",
+                    "stdin": "Сколько дней действует возврат исправной техники?\n2\n",
                     "code": (
-                        "import json\n"
-                        "from pathlib import Path\n"
-                        "from langchain_core.prompts import ChatPromptTemplate\n"
-                        "from langchain_core.output_parsers import StrOutputParser\n"
-                        "from app.edu_runtime import EduEmbeddings, cosine_sim, get_edu_chat_model\n\n"
-                        "docs = json.loads(Path('data/ru_docs.json').read_text(encoding='utf-8'))\n"
-                        "emb = EduEmbeddings(128)\n"
-                        "q = 'Сколько дней действует возврат исправной техники?'\n"
-                        "qv = emb.embed_query(q)\n"
-                        "ranked = sorted(docs, key=lambda d: cosine_sim(qv, emb.embed_query(d['text'])), reverse=True)[:2]\n"
-                        "ctx = '\\n'.join(f\"[{d['doc_id']}] {d['text']}\" for d in ranked)\n"
-                        "prompt = ChatPromptTemplate.from_template('Контекст:\\n{context}\\nВопрос: {question}')\n"
-                        "ans = (prompt | get_edu_chat_model() | StrOutputParser()).invoke({'context': ctx, 'question': q})\n"
-                        "print(ans)\n"
+                        "import json  # модуль для чтения JSON-базы знаний\n"
+                        "from pathlib import Path  # удобная работа с путями к файлам\n"
+                        "from langchain_core.prompts import ChatPromptTemplate  # шаблон промта\n"
+                        "from langchain_core.output_parsers import StrOutputParser  # парсер ответа в строку\n"
+                        "from app.edu_runtime import EduEmbeddings, cosine_sim, get_edu_chat_model  # эмбеддинги, косинусное сходство и LLM\n\n"
+                        "docs = json.loads(Path('data/ru_docs.json').read_text(encoding='utf-8'))  # загружаем корпус документов\n"
+                        "emb = EduEmbeddings(128)  # создаём модель векторных эмбеддингов размерности 128\n"
+                        "q = input()  # ввод вопроса пользователя\n"
+                        "top_k = int(input())  # ввод числа лучших документов для контекста\n"
+                        "qv = emb.embed_query(q)  # переводим вопрос в векторный эмбеддинг\n"
+                        "ranked = sorted(docs, key=lambda d: cosine_sim(qv, emb.embed_query(d['text'])), reverse=True)[:top_k]  # ищем top_k ближайших документов\n"
+                        "ctx = '\\n'.join(f\"[{d['doc_id']}] {d['text']}\" for d in ranked)  # склеиваем найденные фрагменты с ID\n"
+                        "prompt = ChatPromptTemplate.from_template('Контекст:\\n{context}\\nВопрос: {question}')  # собираем RAG-промт\n"
+                        "ans = (prompt | get_edu_chat_model() | StrOutputParser()).invoke({'context': ctx, 'question': q})  # генерируем ответ по контексту\n"
+                        "print(ans)  # выводим итоговый ответ со ссылкой на источники\n"
                     ),
                     "expected_output": "По данным базы знаний: [doc_01] Компания ТехноМир в Москве предоставляет 14 дней на возврат исправной техники при сохранении товарного вида и чека. (источник: doc_01, doc_02)",
                     "line_breakdown": [

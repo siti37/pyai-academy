@@ -94,23 +94,26 @@ MODULE = {
             "examples": [
                 {
                     "title": "Пример 1 (базовый): __slots__, @property, __repr__ и @classmethod",
-                    "input_data": "Создание неизменяемого объекта `Box` напрямую и через `Box.from_pair`",
+                    "input_data": "В stdin: ширина и высота прямоугольника (`3` и `5`)",
+                    "stdin": "3\n5\n",
                     "code": (
-                        "class Box:\n"
-                        "    __slots__ = ('_w', '_h')\n\n"
-                        "    def __init__(self, w: float, h: float):\n"
-                        "        self._w = float(w)\n"
-                        "        self._h = float(h)\n\n"
-                        "    @property\n"
-                        "    def w(self) -> float:\n"
-                        "        return self._w\n\n"
-                        "    @classmethod\n"
-                        "    def from_pair(cls, pair: tuple[float, float]) -> 'Box':\n"
-                        "        return cls(pair[0], pair[1])\n\n"
-                        "    def __repr__(self) -> str:\n"
-                        "        return f'Box({self._w}, {self._h})'\n\n"
-                        "b = Box.from_pair((3, 5))\n"
-                        "print(repr(b), '| ширина:', b.w, '| есть __dict__:', hasattr(b, '__dict__'))\n"
+                        "class Box:                                      # объявление пользовательского класса\n"
+                        "    __slots__ = ('_w', '_h')                    # фиксированный набор полей (экономия RAM)\n\n"
+                        "    def __init__(self, w: float, h: float):     # конструктор экземпляра\n"
+                        "        self._w = float(w)                      # сохраняем ширину как float\n"
+                        "        self._h = float(h)                      # сохраняем высоту как float\n\n"
+                        "    @property                                   # свойство только для чтения\n"
+                        "    def w(self) -> float:                       # геттер ширины (вызов b.w без скобок)\n"
+                        "        return self._w                          # возвращаем скрытое поле _w\n\n"
+                        "    @classmethod                                # альтернативный конструктор класса\n"
+                        "    def from_pair(cls, pair: tuple[float, float]) -> 'Box':  # принимает кортеж (w, h)\n"
+                        "        return cls(pair[0], pair[1])            # создаёт экземпляр через cls(...)\n\n"
+                        "    def __repr__(self) -> str:                  # строковое представление для отладки\n"
+                        "        return f'Box({self._w}, {self._h})'     # однозначный формат вывода\n\n"
+                        "w_in = float(input())                           # ввод ширины с клавиатуры\n"
+                        "h_in = float(input())                           # ввод высоты с клавиатуры\n"
+                        "b = Box.from_pair((w_in, h_in))                 # создание объекта через @classmethod\n"
+                        "print(repr(b), '| ширина:', b.w, '| есть __dict__:', hasattr(b, '__dict__'))  # вывод свойств\n"
                     ),
                     "expected_output": "Box(3.0, 5.0) | ширина: 3.0 | есть __dict__: False",
                     "line_breakdown": [
@@ -121,20 +124,23 @@ MODULE = {
                 },
                 {
                     "title": "Пример 2: коллекция с __len__, __getitem__ и защитной копией",
-                    "input_data": "Мини-датасет из 3 текстовых примеров",
+                    "input_data": "В stdin: элементы мини-датасета через пробел (`кот пёс лиса`) и длина среза (`2`)",
+                    "stdin": "кот пёс лиса\n2\n",
                     "code": (
-                        "class MiniDataset:\n"
-                        "    __slots__ = ('_samples',)\n\n"
-                        "    def __init__(self, samples):\n"
-                        "        self._samples = tuple(samples)  # защитная неизменяемая копия\n\n"
-                        "    def __len__(self):\n"
-                        "        return len(self._samples)\n\n"
-                        "    def __getitem__(self, idx):\n"
-                        "        return self._samples[idx]\n\n"
-                        "    def __repr__(self):\n"
-                        "        return f'MiniDataset(size={len(self)})'\n\n"
-                        "ds = MiniDataset(['кот', 'пёс', 'лиса'])\n"
-                        "print(ds, '| длина:', len(ds), '| срез:', ds[:2])\n"
+                        "class MiniDataset:                              # класс коллекции по модели данных Python\n"
+                        "    __slots__ = ('_samples',)                   # храним только кортеж примеров\n\n"
+                        "    def __init__(self, samples):                # конструктор принимает любой iterable\n"
+                        "        self._samples = tuple(samples)          # защитная неизменяемая копия\n\n"
+                        "    def __len__(self):                          # вызывается встроенной функцией len(ds)\n"
+                        "        return len(self._samples)               # возвращаем число элементов\n\n"
+                        "    def __getitem__(self, idx):                 # вызывается при ds[i] и срезах ds[:k]\n"
+                        "        return self._samples[idx]               # делегируем индексацию кортежу\n\n"
+                        "    def __repr__(self):                         # отладочное представление объекта\n"
+                        "        return f'MiniDataset(size={len(self)})' # строка с размером датасета\n\n"
+                        "items = input().split()                         # ввод элементов датасета из строки\n"
+                        "k = int(input())                                # ввод длины среза\n"
+                        "ds = MiniDataset(items)                         # создание экземпляра датасета\n"
+                        "print(ds, '| длина:', len(ds), '| срез:', ds[:k])  # демонстрация len и среза\n"
                     ),
                     "expected_output": "MiniDataset(size=3) | длина: 3 | срез: ('кот', 'пёс')",
                     "line_breakdown": [
@@ -351,19 +357,21 @@ MODULE = {
             "examples": [
                 {
                     "title": "Минимальный пример: замыкание с nonlocal (накопительное среднее, Гл. 7)",
-                    "input_data": "Последовательность чисел 10, 20, 30",
+                    "input_data": "В stdin: числа через пробел (`10 20 30`)",
+                    "stdin": "10 20 30\n",
                     "code": (
-                        "def make_averager():\n"
-                        "    count = 0\n"
-                        "    total = 0.0\n"
-                        "    def averager(new_value: float) -> float:\n"
-                        "        nonlocal count, total\n"
-                        "        count += 1\n"
-                        "        total += new_value\n"
-                        "        return total / count\n"
-                        "    return averager\n\n"
-                        "avg = make_averager()\n"
-                        "print(avg(10), avg(20), avg(30))\n"
+                        "def make_averager():                            # фабрика замыкания для скользящего среднего\n"
+                        "    count = 0                                   # свободная переменная: число наблюдений\n"
+                        "    total = 0.0                                 # свободная переменная: накопленная сумма\n"
+                        "    def averager(new_value: float) -> float:    # внутренняя функция-замыкание\n"
+                        "        nonlocal count, total                   # разрешаем изменять внешние переменные\n"
+                        "        count += 1                              # увеличиваем счётчик наблюдений\n"
+                        "        total += new_value                      # прибавляем новое значение к сумме\n"
+                        "        return total / count                    # возвращаем текущее среднее\n"
+                        "    return averager                             # возвращаем функцию с её состоянием\n\n"
+                        "avg = make_averager()                           # создаём экземпляр замыкания\n"
+                        "nums = [float(x) for x in input().split()]      # ввод последовательности чисел\n"
+                        "print(*[avg(x) for x in nums])                  # пошаговый расчёт и вывод средних\n"
                     ),
                     "expected_output": "10.0 15.0 20.0",
                     "line_breakdown": [
@@ -582,18 +590,21 @@ MODULE = {
             ],
             "examples": [
                 {
-                    "title": "Реалистичный пример: UserDict vs dict и перегрузка + / *",
-                    "input_data": "Словарь с регистронезависимыми ключами на базе UserDict",
+                    "title": "Реалистичный пример: UserDict vs dict и регистронезависимые ключи",
+                    "input_data": "В stdin: имя модели (`BERT`) и скорость обучения (`0.0001`)",
+                    "stdin": "BERT\n0.0001\n",
                     "code": (
-                        "from collections import UserDict\n\n"
-                        "class LowerKeyDict(UserDict):\n"
-                        "    def __setitem__(self, key, value):\n"
-                        "        super().__setitem__(str(key).lower(), value)\n\n"
-                        "    def __getitem__(self, key):\n"
-                        "        return super().__getitem__(str(key).lower())\n\n"
-                        "d = LowerKeyDict({'Model': 'BERT'})\n"
-                        "d.update({'LR': 1e-4})\n"
-                        "print(d['model'], d['lr'])\n"
+                        "from collections import UserDict                # базовый класс для безопасных словарей\n\n"
+                        "class LowerKeyDict(UserDict):                   # словарь с автоприведением ключей к lower\n"
+                        "    def __setitem__(self, key, value):          # перехватываем запись d[key] = value\n"
+                        "        super().__setitem__(str(key).lower(), value)  # сохраняем ключ в нижнем регистре\n\n"
+                        "    def __getitem__(self, key):                 # перехватываем чтение d[key]\n"
+                        "        return super().__getitem__(str(key).lower())  # ищем ключ в нижнем регистре\n\n"
+                        "model_name = input().strip()                    # ввод названия модели\n"
+                        "lr_val = float(input())                         # ввод дробного learning rate\n"
+                        "d = LowerKeyDict({'Model': model_name})         # инициализация словаря с ключом 'Model'\n"
+                        "d.update({'LR': lr_val})                        # update() вызовет наш __setitem__\n"
+                        "print(d['model'], d['lr'])                      # доступ по ключам в нижнем регистре\n"
                     ),
                     "expected_output": "BERT 0.0001",
                     "line_breakdown": [
@@ -814,24 +825,28 @@ MODULE = {
             "examples": [
                 {
                     "title": "Реалистичный пример: потоковый генератор чанков и @contextmanager таймер",
-                    "input_data": "Поток из 6 слов, разбиение с перекрытием и замер времени",
+                    "input_data": "В stdin: слова (`a b c d e`), размер окна (`3`) и шаг (`2`)",
+                    "stdin": "a b c d e\n3\n2\n",
                     "code": (
-                        "from contextlib import contextmanager\n"
-                        "import time\n\n"
-                        "@contextmanager\n"
-                        "def measure_block(log: list):\n"
-                        "    t0 = time.perf_counter()\n"
-                        "    try:\n"
-                        "        yield\n"
-                        "    finally:\n"
-                        "        log.append(round(time.perf_counter() - t0, 6))\n\n"
-                        "def sliding_windows(seq, size, step):\n"
-                        "    for i in range(0, len(seq) - size + 1, step):\n"
-                        "        yield seq[i:i + size]\n\n"
-                        "timings = []\n"
-                        "with measure_block(timings):\n"
-                        "    chunks = list(sliding_windows(['a', 'b', 'c', 'd', 'e'], 3, 2))\n"
-                        "print('Окна:', chunks, '| Замеров:', len(timings))\n"
+                        "from contextlib import contextmanager           # декоратор для создания менеджера контекста\n"
+                        "import time                                     # модуль замера времени\n\n"
+                        "@contextmanager                                 # превращает генератор в менеджер with\n"
+                        "def measure_block(log: list):                   # принимает список для записи замеров\n"
+                        "    t0 = time.perf_counter()                    # старт точного таймера (__enter__)\n"
+                        "    try:                                        # защита очистки при исключении\n"
+                        "        yield                                   # передача управления внутрь блока with\n"
+                        "    finally:                                    # выполнится гарантированно (__exit__)\n"
+                        "        log.append(round(time.perf_counter() - t0, 6))  # фиксация времени работы\n\n"
+                        "def sliding_windows(seq, size, step):           # генератор скользящих окон\n"
+                        "    for i in range(0, len(seq) - size + 1, step):  # перебор стартовых позиций окна\n"
+                        "        yield seq[i:i + size]                   # ленивая выдача очередного окна\n\n"
+                        "words = input().split()                         # ввод последовательности слов\n"
+                        "win_size = int(input())                         # ввод целого размера окна\n"
+                        "win_step = int(input())                         # ввод целого шага сдвига\n"
+                        "timings = []                                    # журнал замеров времени\n"
+                        "with measure_block(timings):                    # запуск блока под таймером\n"
+                        "    chunks = list(sliding_windows(words, win_size, win_step))  # материализация окон\n"
+                        "print('Окна:', chunks, '| Замеров:', len(timings))  # вывод окон и числа замеров\n"
                     ),
                     "expected_output": "Окна: [['a', 'b', 'c'], ['c', 'd', 'e']] | Замеров: 1",
                     "line_breakdown": [
