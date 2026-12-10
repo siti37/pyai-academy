@@ -22,7 +22,7 @@ MODULE = {
             "subtitle": "Специальные методы (__len__, __getitem__, __repr__), == vs is, copy/deepcopy и __slots__",
             "duration_min": 35,
             "is_advanced": False,
-            "prerequisites": ["m01_l04"],
+            "prerequisites": ["m01_l05"],
             "edu_llm_mode": False,
             "goal": (
                 "Создавать «питоничные» классы, интегрированные со встроенными функциями Python, "

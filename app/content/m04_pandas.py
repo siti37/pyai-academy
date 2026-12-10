@@ -22,7 +22,7 @@ MODULE = {
             "subtitle": "Первичный аудит таблиц, индексация .loc/.iloc и диагностика аномалий",
             "duration_min": 30,
             "is_advanced": False,
-            "prerequisites": ["m01_l03"],
+            "prerequisites": ["m01_l04"],
             "edu_llm_mode": False,
             "goal": (
                 "Загружать табличные данные в `pandas`, оценивать их структуру (`shape`, `info`, `describe`, `isna`) "

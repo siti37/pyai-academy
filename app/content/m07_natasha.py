@@ -22,7 +22,7 @@ MODULE = {
             "subtitle": "Конвейер Natasha: Doc -> Segmenter -> NewsMorphTagger -> MorphVocab",
             "duration_min": 30,
             "is_advanced": False,
-            "prerequisites": ["m01_l03"],
+            "prerequisites": ["m01_l04"],
             "edu_llm_mode": False,
             "goal": (
                 "Строить полный конвейер предобработки русского текста в `Natasha`: разбивать на предложения и токены, "

@@ -23,9 +23,9 @@ def test_spa_and_assets_served() -> None:
 def test_course_structure_80_20_and_coverage() -> None:
     c = httpx.get(f"{BASE}/api/course", timeout=10).json()
     assert c["stats"]["modules"] == 11
-    assert c["stats"]["lessons"] == 31
-    assert c["stats"]["code_tasks"] == 64
-    assert c["stats"]["quiz_tasks"] == 16
+    assert c["stats"]["lessons"] == 32
+    assert c["stats"]["code_tasks"] == 68
+    assert c["stats"]["quiz_tasks"] == 17
     assert c["stats"]["code_pct"] == 80.0
     assert c["stats"]["quiz_pct"] == 20.0
 
@@ -76,10 +76,13 @@ def test_student_journey_from_lesson1_to_capstone() -> None:
     ).json()
     assert ok1["passed"] is True and ok1["public_passed"] is True and ok1["hidden_passed"] is True
 
-    # 5. Урок 1.2: наличие quiz с объяснением
+    # 5. Уроки 1.2 (списки/массивы/сортировка) и 1.3 (циклы/коллекции): наличие quiz с объяснением
     l2 = httpx.get(f"{BASE}/api/lessons/m01_l02", timeout=10).json()
-    quiz = [t for t in l2["lesson"]["tasks"] if t["type"] == "quiz"][0]
-    assert quiz["id"] == "m01_q1" and quiz["correct_index"] == 1 and len(quiz["explanation"]) > 30
+    quiz2 = [t for t in l2["lesson"]["tasks"] if t["type"] == "quiz"][0]
+    assert quiz2["id"] == "m01_q3" and quiz2["correct_index"] == 0 and len(quiz2["explanation"]) > 30
+    l3 = httpx.get(f"{BASE}/api/lessons/m01_l03", timeout=10).json()
+    quiz3 = [t for t in l3["lesson"]["tasks"] if t["type"] == "quiz"][0]
+    assert quiz3["id"] == "m01_q1" and quiz3["correct_index"] == 1 and len(quiz3["explanation"]) > 30
 
     # 6. Итоговый проект (11.3): явная пометка учебного режима LLM и проверка этапа 4 (Ragas + DeepEval)
     cap = httpx.get(f"{BASE}/api/lessons/m11_l03", timeout=10).json()

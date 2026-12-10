@@ -9,12 +9,12 @@ MODULE = {
     "short_title": "Python: база",
     "description": (
         "Подробный старт с нуля: ввод и вывод данных (`input()`, `int(input())`, `float(input())`, `print()`), "
-        "переменные, базовые типы, условия `if/elif/else`, циклы `for`/`while`, списки, кортежи, словари, множества, "
-        "работа с файлами UTF-8, исключения, функции, модули, `pytest` и аннотации типов."
+        "переменные, базовые типы, условия `if/elif/else`, списки (`list()`), массивы (`array.array`, `numpy.ndarray`) и сортировка, "
+        "циклы `for`/`while`, кортежи, словари, множества, работа с файлами UTF-8, исключения, модули, `pytest` и аннотации типов."
     ),
     "badge": "Фундамент",
     "prerequisites": [],
-    "library_versions": ["Python 3.12.3", "pytest==9.2.0"],
+    "library_versions": ["Python 3.12.3", "numpy==2.5.5", "pytest==9.2.0"],
     "lessons": [
         {
             "id": "m01_l01",
@@ -434,11 +434,579 @@ MODULE = {
         },
         {
             "id": "m01_l02",
-            "title": "1.2 Циклы for/while, списки, кортежи, словари и множества",
+            "title": "1.2 Списки (list), массивы (array, NumPy) и сортировка",
+            "subtitle": "Подробный разбор функции list(), создание и методы списков, массивы array.array и numpy.ndarray, sort()/sorted()/np.argsort()",
+            "duration_min": 45,
+            "is_advanced": False,
+            "prerequisites": ["m01_l01"],
+            "edu_llm_mode": False,
+            "goal": (
+                "Уверенно создавать и преобразовывать списки через `[]` и функцию `list()`, знать все базовые методы списков, "
+                "понимать разницу между списком `list` и типизированными массивами (`array.array`, `numpy.ndarray`), "
+                "а также свободно применять сортировку (`list.sort()`, `sorted()`, `key=`, `reverse=`, `np.sort()`, `np.argsort()`)."
+            ),
+            "sources": [
+                "Рамальо, «Python. К вершинам мастерства»: Глава 2 «Массив последовательностей» — списки, listcomp, срезы, list.sort vs sorted, array.array и NumPy (PDF 44–90)",
+                "Официальная документация Python 3.12.3: Built-in Types (`list`, `sorted`), модуль `array`, документация `numpy==2.5.5`",
+            ],
+            "glossary": [
+                {"term": "Список (list)", "definition": "Изменяемая упорядоченная контейнерная последовательность Python, способная хранить ссылки на объекты любых типов (`[1, 'код', 3.5]`)."},
+                {"term": "Функция list()", "definition": "Встроенный конструктор: без аргументов создаёт `[]`, а с любым итерируемым объектом превращает его в новый список (`list('abc')`, `list(range(5))`, `list(map(int, input().split()))`)."},
+                {"term": "Массив array.array", "definition": "Плоский типизированный массив стандартной библиотеки Python: хранит в памяти напрямую машинные значения одного типа (`'i'` — целые, `'d'` — вещественные), экономя RAM."},
+                {"term": "Массив numpy.ndarray", "definition": "Многомерный однородный числовой массив библиотеки NumPy с фиксированным `dtype`, формой `shape` и быстрыми векторными операциями без циклов."},
+                {"term": "Timsort (устойчивая сортировка)", "definition": "Встроенный алгоритм сортировки Python ($O(n \\log n)$), сохраняющий исходный относительный порядок элементов с одинаковым ключом."},
+                {"term": "np.argsort()", "definition": "Функция NumPy, возвращающая массив индексов, которые упорядочивают исходный массив (удобно для синхронной сортировки таблиц и прогнозов)."},
+            ],
+            "theory_sections": [
+                {
+                    "heading": "1. Что такое список (`list`), как работает функция `list()` и все способы его создания",
+                    "body": (
+                        "**Список (`list`)** — это изменяемая упорядоченная коллекция элементов в Python. Каждый элемент имеет свой индекс: "
+                        "с начала нумерация идёт с `0` (`a[0]`, `a[1]`, ...), а с конца — отрицательными числами (`a[-1]` — последний, `a[-2]` — предпоследний).\n\n"
+                        "**Все основные способы создать список:**\n"
+                        "```python\n"
+                        "# 1) Литерал с квадратными скобками []\n"
+                        "empty = []                                   # пустой список\n"
+                        "nums = [10, 20, 30]                          # список чисел\n"
+                        "mixed = [42, 'Москва', 3.14, True]           # список разных типов\n\n"
+                        "# 2) Встроенная функция-конструктор list()\n"
+                        "empty2 = list()                              # пустой список []\n"
+                        "chars = list('Python')                       # ['P', 'y', 't', 'h', 'o', 'n'] из строки\n"
+                        "seq = list(range(1, 6))                      # [1, 2, 3, 4, 5] из диапазона range\n"
+                        "from_tuple = list((10, 20, 30))              # [10, 20, 30] из кортежа\n"
+                        "from_set = list({'a', 'b'})                  # преобразование множества в список\n"
+                        "copy_nums = list(nums)                       # НЕЗАВИСИМАЯ поверхностная копия списка nums\n\n"
+                        "# 3) Ввод списка чисел с клавиатуры (главный шаблон!)\n"
+                        "a = list(map(int, input().split()))          # '5 10 15' -> [5, 10, 15]\n"
+                        "b = [float(x) for x in input().split()]      # то же через генератор списка (listcomp)\n\n"
+                        "# 4) Повторение и генератор списка\n"
+                        "zeros = [0] * 5                              # [0, 0, 0, 0, 0] (только для неизменяемых значений!)\n"
+                        "squares = [x ** 2 for x in range(1, 6)]      # [1, 4, 9, 16, 25]\n"
+                        "```\n"
+                        "**Зачем нужна именно функция `list()`?**\n"
+                        "- В Python 3 функции `range()`, `map()`, `filter()`, `zip()`, а также `dict.keys()` возвращают **ленивые объекты**, а не готовый список. "
+                        "Обёртка `list(...)` «материализует» их в полноценный список, к которому можно обращаться по индексу и многократно перебирать.\n"
+                        "- Вызов `b = list(a)` (или `a.copy()`, `a[:]`) создаёт **новый объект списка**, тогда как простое присваивание `b = a` лишь вешает второй ярлык на тот же самый список в памяти!"
+                    ),
+                },
+                {
+                    "heading": "2. Основные операции и методы списка (`list`)",
+                    "body": (
+                        "| Операция / метод | Что делает | Изменяет исходный список? | Сложность |\n"
+                        "| --- | --- | --- | --- |\n"
+                        "| `a.append(x)` | Добавляет один элемент `x` в конец | Да (возвращает `None`) | $O(1)$ |\n"
+                        "| `a.extend(seq)` | Добавляет все элементы из `seq` в конец | Да (возвращает `None`) | $O(k)$ |\n"
+                        "| `a.insert(i, x)` | Вставляет `x` на позицию `i`, сдвигая хвост | Да (возвращает `None`) | $O(n)$ |\n"
+                        "| `a.pop()` / `a.pop(i)` | Удаляет и **возвращает** последний (или `i`-й) элемент | Да | $O(1)$ / $O(n)$ |\n"
+                        "| `a.remove(x)` | Удаляет **первое** вхождение значения `x` (иначе `ValueError`) | Да | $O(n)$ |\n"
+                        "| `a.reverse()` / `a[::-1]` | Разворачивает на месте (`None`) / создаёт развёрнутую копию | Да / Нет | $O(n)$ |\n"
+                        "| `a.count(x)` / `a.index(x)` | Сколько раз встречается `x` / индекс первого `x` | Нет | $O(n)$ |\n"
+                        "| `len(a)`, `sum(a)`, `min(a)`, `max(a)` | Длина, сумма, минимум и максимум | Нет | $O(1)$ / $O(n)$ |\n\n"
+                        "**Важно:** `append([4, 5])` вставит **весь список целиком как один вложенный элемент** `[1, 2, [4, 5]]`, а `extend([4, 5])` добавит элементы по одному: `[1, 2, 4, 5]`."
+                    ),
+                },
+                {
+                    "heading": "3. Что такое массив, как его создать и в чём его особенности (`array.array` и `numpy.ndarray`)",
+                    "body": (
+                        "В других языках (C++, Java) массив хранит значения **одного типа подряд в памяти**. В Python встроенный `list` — это **контейнерная последовательность** "
+                        "(в памяти хранятся ссылки на отдельные Python-объекты, поэтому один `list` может содержать и числа, и строки). "
+                        "Когда данных много и они однородны (только числа), в Python используют настоящие **плоские массивы** (Л. Рамальо, Глава 2, PDF 79–86):\n\n"
+                        "**Вариант А — стандартный типизированный массив `array.array` (без сторонних библиотек):**\n"
+                        "```python\n"
+                        "from array import array\n\n"
+                        "ints = array('i', [10, 20, 30])          # 'i' = целые 4-байтные числа (signed int)\n"
+                        "floats = array('d', [1.5, 2.75, 3.0])    # 'd' = дробные 8-байтные числа (double / float64)\n"
+                        "ints.append(40)                          # работает как у списка\n"
+                        "# ints.append('текст') -> TypeError! Массив принимает ТОЛЬКО свой typecode\n"
+                        "```\n"
+                        "**Вариант Б — научный и ML-массив `numpy.ndarray` (стандарт для анализа данных и ИИ):**\n"
+                        "```python\n"
+                        "import numpy as np\n\n"
+                        "a = np.array([10, 20, 30], dtype=np.int64)  # 1D-массив из списка\n"
+                        "z = np.zeros(5)                             # массив из 5 нулей float64\n"
+                        "m = np.ones((2, 3), dtype=int)              # 2D-матрица 2x3 из единиц\n"
+                        "r = np.arange(0, 10, 2)                     # [0, 2, 4, 6, 8]\n"
+                        "lin = np.linspace(0.0, 1.0, 5)              # 5 равномерных точек от 0 до 1\n"
+                        "print(a * 2, a[a >= 20])                    # векторное умножение [20 40 60] и фильтр [20 30]\n"
+                        "```\n"
+                        "**Сравнение `list`, `array.array` и `numpy.ndarray`:**\n\n"
+                        "| Свойство | `list` | `array.array` | `numpy.ndarray` |\n"
+                        "| --- | --- | --- | --- |\n"
+                        "| Типы элементов | Любые вперемешку | Строго один (`'i'`, `'f'`, `'d'`) | Строго один (`dtype`: `int64`, `float32`, ...) |\n"
+                        "| Память на 1 млн `float` | ~32+ МБ (объекты + ссылки) | ~8 МБ (сырые байты) | ~8 МБ (непрерывный C-буфер) |\n"
+                        "| Многомерность | Вложенные списки `list[list]` | Только 1D | Любая (`shape`: 1D, 2D, 3D, тензоры) |\n"
+                        "| Векторная математика `a * 2` | Повторяет список вдвое! | Повторяет массив вдвое! | Умножает **каждый элемент** на 2 |\n"
+                        "| Срез `a[1:3]` | Создаёт **копию** | Создаёт **копию** | Возвращает **view** (общую память с `a`!) |\n"
+                        "| Изменение размера | Быстрое `.append()` | Быстрое `.append()` | Фиксированный размер (создаётся новый массив) |"
+                    ),
+                },
+                {
+                    "heading": "4. Сортировка списков и массивов: `sort()`, `sorted()`, `key=`, `np.sort()`, `np.argsort()`",
+                    "body": (
+                        "**1) Сортировка списков (`list`):**\n"
+                        "- `nums.sort()` — сортирует список **на месте (in-place)** и возвращает **`None`** (соглашение Python: методы, меняющие объект на месте, возвращают `None`, Рамальо Гл. 2, PDF 71).\n"
+                        "- `sorted(seq)` — **не изменяет** исходную коллекцию и возвращает **новый отсортированный `list`** (принимает любой итерируемый объект: `list`, `tuple`, `str`, `set`, `array.array`).\n"
+                        "- `reverse=True` — сортировка по убыванию: `sorted(nums, reverse=True)`.\n"
+                        "- `key=функция` — задаёт ключ сравнения для каждого элемента:\n"
+                        "```python\n"
+                        "words = ['Яблоко', 'киви', 'Банан', 'арбуз']\n"
+                        "sorted(words, key=len)                         # по длине слова: ['киви', 'Банан', 'арбуз', 'Яблоко']\n"
+                        "sorted(words, key=str.lower)                   # по алфавиту без учёта регистра\n"
+                        "students = [('Оля', 90), ('Анна', 95), ('Иван', 90)]\n"
+                        "# Сортировка по 2 критериям: сначала балл по убыванию (-x[1]), при равенстве — имя по алфавиту (x[0]):\n"
+                        "sorted(students, key=lambda x: (-x[1], x[0]))  # [('Анна', 95), ('Иван', 90), ('Оля', 90)]\n"
+                        "```\n"
+                        "Алгоритм **Timsort** работает за $O(n \\log n)$ и является **устойчивым** — равные по ключу элементы сохраняют исходный порядок.\n\n"
+                        "**2) Сортировка `array.array`:**\n"
+                        "У `array.array` нет собственного метода `.sort()`. Сортируют через `sorted()` с сохранением типа: `arr = array(arr.typecode, sorted(arr))`.\n\n"
+                        "**3) Сортировка `numpy.ndarray`:**\n"
+                        "- `np.sort(a)` — возвращает **новый** отсортированный `ndarray` по возрастанию; для убывания: `np.sort(a)[::-1]`.\n"
+                        "- `a.sort()` — сортирует массив **на месте** и возвращает `None`.\n"
+                        "- `np.argsort(a)` — возвращает **индексы сортировки**! Это главный приём в Data Science: можно отсортировать названия товаров по их ценам (`names[np.argsort(prices)]`) или найти топ-3 самых вероятных класса.\n"
+                        "- Для 2D-матриц можно указать ось: `np.sort(mat, axis=1)` сортирует каждую строку, `axis=0` — каждый столбец.\n\n"
+                        "**Типичные ошибки новичков:**\n"
+                        "1. `b = nums.sort()` → в `b` окажется **`None`**! Используйте либо `nums.sort()` отдельной строкой, либо `b = sorted(nums)`.\n"
+                        "2. `b = a; b.append(5)` изменяет исходный `a` — для копии пишите `b = list(a)` или `a.copy()`.\n"
+                        "3. `arr.sort()` на `array.array` вызывает `AttributeError` — используйте `array(arr.typecode, sorted(arr))`.\n"
+                        "4. В NumPy срез `part = a[:2]; part[0] = 999` меняет и сам массив `a` — для независимой копии используйте `a[:2].copy()`."
+                    ),
+                },
+            ],
+            "examples": [
+                {
+                    "title": "Пример 1: функция list() — все способы создания, копирование и методы списка",
+                    "input_data": "Строка 1: числа через пробел (`10 20 30`); строка 2: слово (`код`); строка 3: число для добавления (`40`)",
+                    "stdin": "10 20 30\nкод\n40\n",
+                    "code": (
+                        "nums = list(map(int, input().split()))          # создание списка целых чисел из строки ввода через list()\n"
+                        "letters = list(input().strip())                 # разбиение введённого слова на список символов через list()\n"
+                        "extra = int(input())                            # ввод дополнительного целого числа\n"
+                        "nums_copy = list(nums)                          # создание независимой копии списка через list()\n"
+                        "nums_copy.append(extra)                         # добавление числа в конец копии (исходный nums не меняется)\n"
+                        "seq = list(range(1, len(nums_copy) + 1))        # преобразование ленивого range в список через list()\n"
+                        "print('Исходный:', nums, '| Копия:', nums_copy) # проверка независимости исходного списка и копии\n"
+                        "print('Буквы:', letters, '| Индексы 1..N:', seq) # вывод списка символов и диапазона\n"
+                    ),
+                    "expected_output": "Исходный: [10, 20, 30] | Копия: [10, 20, 30, 40]\nБуквы: ['к', 'о', 'д'] | Индексы 1..N: [1, 2, 3, 4]",
+                    "line_breakdown": [
+                        "`list(map(int, input().split()))` — стандартный способ превратить строку чисел в список `list[int]`.",
+                        "`list(nums)` создаёт новую копию: `.append(extra)` меняет только `nums_copy`, оставляя `nums` нетронутым.",
+                        "`list(input().strip())` и `list(range(...))` показывают универсальность конструктора `list()` для любых итерируемых объектов.",
+                    ],
+                },
+                {
+                    "title": "Пример 2: типизированный массив array.array — создание, контроль типов и сортировка",
+                    "input_data": "Строка 1: целые числа через пробел (`30 10 25 5`); строка 2: новое целое число (`15`)",
+                    "stdin": "30 10 25 5\n15\n",
+                    "code": (
+                        "from array import array                         # импорт плоского типизированного массива из stdlib\n\n"
+                        "arr = array('i', map(int, input().split()))     # создаём массив 4-байтных целых ('i') из ввода\n"
+                        "arr.append(int(input()))                        # добавляем ещё одно целое число в конец массива\n"
+                        "sorted_arr = array(arr.typecode, sorted(arr))   # сортируем массив, сохраняя его тип ('i')\n"
+                        "try:                                            # проверяем строгую типизацию массива array\n"
+                        "    arr.append('текст')                         # попытка добавить строку в целочисленный массив\n"
+                        "except TypeError:                               # перехватываем ошибку несовместимого типа\n"
+                        "    type_checked = True                         # фиксируем, что массив защитил тип элементов\n"
+                        "print('Тип:', sorted_arr.typecode, '| Отсортирован:', sorted_arr.tolist())  # вывод кода типа и значений\n"
+                        "print('Защита типа сработала:', type_checked)   # подтверждение срабатывания TypeError\n"
+                    ),
+                    "expected_output": "Тип: i | Отсортирован: [5, 10, 15, 25, 30]\nЗащита типа сработала: True",
+                    "line_breakdown": [
+                        "`array('i', ...)` хранит сырые 4-байтные целые числа вместо ссылок на объекты, экономя память.",
+                        "У `array.array` нет метода `.sort()`, поэтому используется `array(arr.typecode, sorted(arr))`.",
+                        "Попытка добавить строку в массив `'i'` немедленно вызывает `TypeError`.",
+                    ],
+                },
+                {
+                    "title": "Пример 3: массив numpy.ndarray — векторные операции, np.sort() и np.argsort()",
+                    "input_data": "Строка 1: названия товаров (`мышь ноутбук кабель`); строка 2: цены (`1500 65000 450`); строка 3: множитель наценки (`1.1`)",
+                    "stdin": "мышь ноутбук кабель\n1500 65000 450\n1.1\n",
+                    "code": (
+                        "import numpy as np                              # импорт библиотеки NumPy для числовых массивов\n\n"
+                        "names = np.array(input().split())               # создаём 1D-массив строк с названиями товаров\n"
+                        "prices = np.array(list(map(float, input().split())))  # создаём float64-массив цен из ввода\n"
+                        "factor = float(input())                         # ввод коэффициента пересчёта цен\n"
+                        "updated = np.round(prices * factor, 1)          # векторное умножение всех цен сразу без цикла\n"
+                        "order = np.argsort(updated)                     # индексы сортировки цен по возрастанию\n"
+                        "print('Форма и тип:', updated.shape, updated.dtype)  # вывод размерности и типа данных массива\n"
+                        "print('По возрастанию:', names[order].tolist(), updated[order].tolist())  # синхронная сортировка\n"
+                    ),
+                    "expected_output": "Форма и тип: (3,) float64\nПо возрастанию: ['кабель', 'мышь', 'ноутбук'] [495.0, 1650.0, 71500.0]",
+                    "line_breakdown": [
+                        "`prices * factor` умножает каждый элемент массива (в отличие от `list * 2`, который дублирует список!).",
+                        "`np.argsort(updated)` возвращает индексы `[2, 0, 1]`, по которым синхронно переставляются и `names`, и `updated`.",
+                    ],
+                },
+                {
+                    "title": "Пример 4: сортировка списков — sorted() vs .sort(), key= и сортировка по двум полям",
+                    "input_data": "Число записей (`3`) и строки вида `имя балл` (`Оля 90`, `Анна 95`, `Иван 90`)",
+                    "stdin": "3\nОля 90\nАнна 95\nИван 90\n",
+                    "code": (
+                        "n = int(input())                                # ввод количества учеников\n"
+                        "records = []                                    # пустой список для пар (имя, балл)\n"
+                        "for _ in range(n):                              # цикл чтения всех записей\n"
+                        "    name, score = input().split()               # разделяем строку на имя и балл\n"
+                        "    records.append((name, int(score)))          # добавляем кортеж (имя, целое число)\n"
+                        "ranked = sorted(records, key=lambda item: (-item[1], item[0]))  # сортировка: балл убыв., имя возр.\n"
+                        "names_by_len = sorted([r[0] for r in records], key=len)  # сортировка имён по длине слова\n"
+                        "print('Рейтинг:', ranked)                       # вывод отсортированного рейтинга\n"
+                        "print('По длине имени:', names_by_len)          # вывод имён, упорядоченных по длине\n"
+                    ),
+                    "expected_output": "Рейтинг: [('Анна', 95), ('Иван', 90), ('Оля', 90)]\nПо длине имени: ['Оля', 'Анна', 'Иван']",
+                    "line_breakdown": [
+                        "`key=lambda item: (-item[1], item[0])` задаёт сложный ключ: сначала убывание балла (`-item[1]`), а при равных баллах — алфавит имени (`item[0]`).",
+                        "`sorted(..., key=len)` сохраняет исходный порядок `'Анна'`, затем `'Иван'` (оба длины 4) благодаря устойчивости алгоритма Timsort.",
+                    ],
+                },
+            ],
+            "summary": (
+                "Теперь вы уверенно владеете функцией `list()`, методами списков, массивами `array.array` и `numpy.ndarray`, "
+                "а также всеми видами сортировки. Закрепите материал в 4 задачах и quiz, а затем переходите к циклам и словарям в уроке 1.3!"
+            ),
+            "tasks": [
+                {
+                    "id": "m01_c9",
+                    "type": "code",
+                    "title": "Создание списка через list(), безопасное копирование и фильтрация",
+                    "prompt": (
+                        "Реализуйте функцию `prepare_scores(raw_line: str, extra: int) -> dict`, которая:\n"
+                        "1. Считывает целые числа из строки `raw_line` в список `original = list(map(int, raw_line.split()))`.\n"
+                        "2. Создаёт **независимую копию** `working = list(original)` и добавляет в её конец значение `extra` через `.append(extra)` (исходный `original` меняться не должен!).\n"
+                        "3. Оставляет в списке `cleaned` только неотрицательные числа (`x >= 0`).\n"
+                        "4. Возвращает словарь:\n"
+                        "   - `'original'`: исходный список `original`;\n"
+                        "   - `'cleaned'`: отфильтрованный список `cleaned`;\n"
+                        "   - `'reversed'`: развёрнутый список `cleaned[::-1]`;\n"
+                        "   - `'count'`: длина `cleaned`."
+                    ),
+                    "input_description": (
+                        "- `raw_line` (`str`): строка целых чисел через пробел (может быть пустой).\n"
+                        "- `extra` (`int`): дополнительное целое число, добавляемое к копии списка."
+                    ),
+                    "output_description": (
+                        "- Словарь `{'original': list[int], 'cleaned': list[int], 'reversed': list[int], 'count': int}`."
+                    ),
+                    "expected_example": "`prepare_scores('10 -5 20', 30) -> {'original': [10, -5, 20], 'cleaned': [10, 20, 30], 'reversed': [30, 20, 10], 'count': 3}`",
+                    "default_stdin": "10 -5 20\n30\n",
+                    "sample_cases": [
+                        {
+                            "input": "raw_line='10 -5 20', extra=30",
+                            "output": "{'original': [10, -5, 20], 'cleaned': [10, 20, 30], 'reversed': [30, 20, 10], 'count': 3}",
+                            "explanation": "original не изменился, -5 удалено, 30 добавлено в копию",
+                        },
+                        {
+                            "input": "raw_line='', extra=7",
+                            "output": "{'original': [], 'cleaned': [7], 'reversed': [7], 'count': 1}",
+                            "explanation": "Пустая строка даёт [], после append(7) остаётся [7]",
+                        },
+                        {
+                            "input": "raw_line='-1 -2', extra=-3",
+                            "output": "{'original': [-1, -2], 'cleaned': [], 'reversed': [], 'count': 0}",
+                            "explanation": "Все числа отрицательные — cleaned пуст",
+                        },
+                    ],
+                    "starter_code": (
+                        "def prepare_scores(raw_line: str, extra: int) -> dict:\n"
+                        "    # Шаг 1: original = list(map(int, raw_line.split()))\n"
+                        "    # Шаг 2: working = list(original); working.append(extra)\n"
+                        "    # Шаг 3: отфильтруйте неотрицательные числа в cleaned\n"
+                        "    # Шаг 4: верните словарь с ключами original, cleaned, reversed, count\n"
+                        "    pass\n\n"
+                        "if __name__ == '__main__':\n"
+                        "    line = input()\n"
+                        "    val = int(input())\n"
+                        "    print(prepare_scores(line, val))\n"
+                    ),
+                    "solution_code": (
+                        "def prepare_scores(raw_line: str, extra: int) -> dict:\n"
+                        "    original = list(map(int, raw_line.split()))\n"
+                        "    working = list(original)\n"
+                        "    working.append(extra)\n"
+                        "    cleaned = [x for x in working if x >= 0]\n"
+                        "    return {\n"
+                        "        'original': original,\n"
+                        "        'cleaned': cleaned,\n"
+                        "        'reversed': cleaned[::-1],\n"
+                        "        'count': len(cleaned),\n"
+                        "    }\n"
+                    ),
+                    "solution_explanation": (
+                        "`list(map(int, raw_line.split()))` корректно обрабатывает даже пустую строку (`'' -> []`), "
+                        "а `list(original)` создаёт отдельную копию, чтобы `.append(extra)` не затронул исходный список."
+                    ),
+                    "hints": [
+                        "Преобразуйте строку в список чисел через `original = list(map(int, raw_line.split()))`.",
+                        "Сделайте копию `working = list(original)` перед вызовом `working.append(extra)`.",
+                        "Отфильтруйте элементы `[x for x in working if x >= 0]` и разверните срезом `cleaned[::-1]`.",
+                    ],
+                    "public_tests": (
+                        "res = prepare_scores('10 -5 20', 30)\n"
+                        "assert res == {'original': [10, -5, 20], 'cleaned': [10, 20, 30], 'reversed': [30, 20, 10], 'count': 3}\n"
+                    ),
+                    "hidden_tests": (
+                        "assert prepare_scores('', 7) == {'original': [], 'cleaned': [7], 'reversed': [7], 'count': 1}\n"
+                        "assert prepare_scores('-1 -2', -3) == {'original': [-1, -2], 'cleaned': [], 'reversed': [], 'count': 0}\n"
+                        "assert prepare_scores('0 5', 0) == {'original': [0, 5], 'cleaned': [0, 5, 0], 'reversed': [0, 5, 0], 'count': 3}\n"
+                    ),
+                },
+                {
+                    "id": "m01_c10",
+                    "type": "code",
+                    "title": "Многокритериальная сортировка списка студентов (sorted + key)",
+                    "prompt": (
+                        "Реализуйте функцию `sort_students(records: list[tuple[str, int]]) -> list[tuple[str, int]]`:\n"
+                        "1. **Не изменяйте** исходный список `records` (используйте `sorted()`, а не `.sort()`).\n"
+                        "2. Отсортируйте пары `(имя, балл)`:\n"
+                        "   - сначала по **убыванию** балла (`-score`);\n"
+                        "   - при равных баллах — по **возрастанию** имени без учёта регистра (`name.lower()`).\n"
+                        "3. Верните новый отсортированный список кортежей."
+                    ),
+                    "input_description": (
+                        "- `records` (`list[tuple[str, int]]`): список кортежей `(имя, балл)` (может быть пустым)."
+                    ),
+                    "output_description": (
+                        "- Новый `list[tuple[str, int]]`, отсортированный по убыванию балла и по алфавиту имени (без учёта регистра); исходный `records` не мутирован."
+                    ),
+                    "expected_example": "`sort_students([('оля', 90), ('Анна', 95), ('Иван', 90)]) -> [('Анна', 95), ('Иван', 90), ('оля', 90)]`",
+                    "sample_cases": [
+                        {
+                            "input": "[('оля', 90), ('Анна', 95), ('Иван', 90)]",
+                            "output": "[('Анна', 95), ('Иван', 90), ('оля', 90)]",
+                            "explanation": "Анна (95) первая; при 90 'иван' < 'оля' без учёта регистра",
+                        },
+                        {
+                            "input": "[('борис', 80), ('Антон', 80)]",
+                            "output": "[('Антон', 80), ('борис', 80)]",
+                            "explanation": "Сравнение по name.lower() ставит 'Антон' раньше 'борис'",
+                        },
+                        {
+                            "input": "[]",
+                            "output": "[]",
+                            "explanation": "Пустой список остаётся пустым",
+                        },
+                    ],
+                    "starter_code": (
+                        "def sort_students(records: list[tuple[str, int]]) -> list[tuple[str, int]]:\n"
+                        "    # Используйте sorted(records, key=...) с кортежем из двух ключей\n"
+                        "    pass\n\n"
+                        "if __name__ == '__main__':\n"
+                        "    print(sort_students([('оля', 90), ('Анна', 95), ('Иван', 90)]))\n"
+                    ),
+                    "solution_code": (
+                        "def sort_students(records: list[tuple[str, int]]) -> list[tuple[str, int]]:\n"
+                        "    return sorted(records, key=lambda item: (-item[1], item[0].lower()))\n"
+                    ),
+                    "solution_explanation": (
+                        "`sorted()` гарантирует сохранность исходного списка, а ключ `(-item[1], item[0].lower())` "
+                        "выполняет сортировку по убыванию балла и регистронезависимому алфавиту за один проход Timsort."
+                    ),
+                    "hints": [
+                        "Используйте встроенную функцию `sorted(records, key=...)`, чтобы не менять исходный список.",
+                        "Для убывания числа поставьте минус перед баллом: `-item[1]`.",
+                        "Второй элемент кортежа-ключа: `item[0].lower()` для сортировки без учёта регистра.",
+                    ],
+                    "public_tests": (
+                        "src = [('оля', 90), ('Анна', 95), ('Иван', 90)]\n"
+                        "snap = list(src)\n"
+                        "assert sort_students(src) == [('Анна', 95), ('Иван', 90), ('оля', 90)]\n"
+                        "assert src == snap, 'Исходный список records не должен изменяться'\n"
+                    ),
+                    "hidden_tests": (
+                        "assert sort_students([]) == []\n"
+                        "assert sort_students([('яша', 50), ('Аня', 50), ('борис', 50)]) == [('Аня', 50), ('борис', 50), ('яша', 50)]\n"
+                    ),
+                },
+                {
+                    "id": "m01_c11",
+                    "type": "code",
+                    "title": "Типизированный массив array.array: валидация, фильтрация и сортировка",
+                    "prompt": (
+                        "Реализуйте функцию `sorted_int_array(values: list[int], min_val: int = 0) -> array`:\n"
+                        "1. Проверьте, что каждый элемент `v` в `values` — это именно `int`, а не `bool` (`isinstance(v, int) and not isinstance(v, bool)`), иначе выбросите `TypeError`.\n"
+                        "2. Отберите элементы `v >= min_val`.\n"
+                        "3. Верните отсортированный по возрастанию типизированный массив `array('i', ...)` (из модуля `array`)."
+                    ),
+                    "input_description": (
+                        "- `values` (`list[int]`): список целых чисел (при наличии строк, float или bool выбрасывается `TypeError`).\n"
+                        "- `min_val` (`int`, по умолчанию `0`): минимальный порог отбора."
+                    ),
+                    "output_description": (
+                        "- Объект `array.array` с `typecode == 'i'`, содержащий элементы `>= min_val` в порядке возрастания."
+                    ),
+                    "expected_example": "`sorted_int_array([10, -2, 5, 0], min_val=0) -> array('i', [0, 5, 10])`",
+                    "sample_cases": [
+                        {
+                            "input": "values=[10, -2, 5, 0], min_val=0",
+                            "output": "array('i', [0, 5, 10])",
+                            "explanation": "-2 отброшено (< 0), остальные отсортированы в array('i')",
+                        },
+                        {
+                            "input": "values=[7, 3, 9], min_val=5",
+                            "output": "array('i', [7, 9])",
+                            "explanation": "Остались только элементы >= 5",
+                        },
+                        {
+                            "input": "values=[1, '2', 3]",
+                            "output": "TypeError",
+                            "explanation": "Строка '2' не является целым числом",
+                        },
+                    ],
+                    "starter_code": (
+                        "from array import array\n\n"
+                        "def sorted_int_array(values: list[int], min_val: int = 0) -> array:\n"
+                        "    # Шаг 1: проверьте тип каждого элемента (int и не bool) -> иначе raise TypeError\n"
+                        "    # Шаг 2: отфильтруйте v >= min_val и отсортируйте\n"
+                        "    # Шаг 3: верните array('i', ...)\n"
+                        "    pass\n\n"
+                        "if __name__ == '__main__':\n"
+                        "    print(sorted_int_array([10, -2, 5, 0], min_val=0))\n"
+                    ),
+                    "solution_code": (
+                        "from array import array\n\n"
+                        "def sorted_int_array(values: list[int], min_val: int = 0) -> array:\n"
+                        "    for v in values:\n"
+                        "        if not isinstance(v, int) or isinstance(v, bool):\n"
+                        "            raise TypeError(f'Ожидалось целое число int, получено: {type(v).__name__}')\n"
+                        "    filtered = sorted(v for v in values if v >= min_val)\n"
+                        "    return array('i', filtered)\n"
+                    ),
+                    "solution_explanation": (
+                        "В Python `bool` является подклассом `int` (`isinstance(True, int) is True`), поэтому явная проверка "
+                        "`not isinstance(v, bool)` защищает массив от случайных логических флагов, а `array('i', sorted(...))` сразу создаёт отсортированный плоский массив."
+                    ),
+                    "hints": [
+                        "Помните, что в Python `isinstance(True, int)` возвращает `True` — добавьте `or isinstance(v, bool)`.",
+                        "Отфильтруйте и отсортируйте генератором: `sorted(v for v in values if v >= min_val)`.",
+                        "Упакуйте результат в `array('i', filtered)`.",
+                    ],
+                    "public_tests": (
+                        "from array import array\n"
+                        "res = sorted_int_array([10, -2, 5, 0], min_val=0)\n"
+                        "assert isinstance(res, array) and res.typecode == 'i' and res.tolist() == [0, 5, 10]\n"
+                    ),
+                    "hidden_tests": (
+                        "assert sorted_int_array([7, 3, 9], min_val=5).tolist() == [7, 9]\n"
+                        "assert sorted_int_array([], min_val=0).tolist() == []\n"
+                        "for bad in [[1, '2'], [1, 2.5], [1, True]]:\n"
+                        "    try:\n"
+                        "        sorted_int_array(bad)\n"
+                        "        raise AssertionError(f'Ожидалось TypeError для {bad!r}')\n"
+                        "    except TypeError:\n"
+                        "        pass\n"
+                    ),
+                },
+                {
+                    "id": "m01_c12",
+                    "type": "code",
+                    "title": "Массив numpy.ndarray и синхронная сортировка через np.argsort()",
+                    "prompt": (
+                        "Реализуйте функцию `top_k_products(names: list[str], prices: list[float], k: int) -> list[tuple[str, float]]`:\n"
+                        "1. Если `len(names) != len(prices)` или `k <= 0` — выбросите `ValueError`.\n"
+                        "2. Преобразуйте `prices` в массив `arr = np.array(prices, dtype=float)`.\n"
+                        "3. С помощью `np.argsort(-arr, kind='mergesort')` получите индексы товаров в порядке **убывания цены** (при равных ценах `mergesort` сохранит исходный порядок).\n"
+                        "4. Возьмите первые `k` индексов и верните список пар `(names[i], float(arr[i]))`."
+                    ),
+                    "input_description": (
+                        "- `names` (`list[str]`): названия товаров.\n"
+                        "- `prices` (`list[float]`): цены товаров той же длины.\n"
+                        "- `k` (`int`): сколько самых дорогих товаров вернуть (`k > 0`)."
+                    ),
+                    "output_description": (
+                        "- Список из `min(k, len(names))` кортежей `(name, float(price))`, отсортированных по убыванию цены."
+                    ),
+                    "expected_example": "`top_k_products(['мышь', 'ноутбук', 'клавиатура'], [1500, 65000, 4200], 2) -> [('ноутбук', 65000.0), ('клавиатура', 4200.0)]`",
+                    "sample_cases": [
+                        {
+                            "input": "names=['мышь', 'ноутбук', 'клавиатура'], prices=[1500, 65000, 4200], k=2",
+                            "output": "[('ноутбук', 65000.0), ('клавиатура', 4200.0)]",
+                            "explanation": "np.argsort(-arr) выдаёт индексы [1, 2, 0]; берём первые 2",
+                        },
+                        {
+                            "input": "names=['a', 'b'], prices=[100, 100], k=5",
+                            "output": "[('a', 100.0), ('b', 100.0)]",
+                            "explanation": "k больше длины списка — возвращаются все товары с сохранением порядка",
+                        },
+                        {
+                            "input": "names=['a'], prices=[10, 20], k=1",
+                            "output": "ValueError",
+                            "explanation": "Длины names и prices не совпадают",
+                        },
+                    ],
+                    "starter_code": (
+                        "import numpy as np\n\n"
+                        "def top_k_products(names: list[str], prices: list[float], k: int) -> list[tuple[str, float]]:\n"
+                        "    # Шаг 1: проверьте len(names) != len(prices) or k <= 0 -> ValueError\n"
+                        "    # Шаг 2: arr = np.array(prices, dtype=float)\n"
+                        "    # Шаг 3: idx = np.argsort(-arr, kind='mergesort')[:k]\n"
+                        "    # Шаг 4: верните [(names[i], float(arr[i])) for i in idx]\n"
+                        "    pass\n\n"
+                        "if __name__ == '__main__':\n"
+                        "    print(top_k_products(['мышь', 'ноутбук', 'клавиатура'], [1500, 65000, 4200], 2))\n"
+                    ),
+                    "solution_code": (
+                        "import numpy as np\n\n"
+                        "def top_k_products(names: list[str], prices: list[float], k: int) -> list[tuple[str, float]]:\n"
+                        "    if len(names) != len(prices) or k <= 0:\n"
+                        "        raise ValueError('Длины списков должны совпадать, а k > 0')\n"
+                        "    arr = np.array(prices, dtype=float)\n"
+                        "    order = np.argsort(-arr, kind='mergesort')[:k]\n"
+                        "    return [(names[int(i)], float(arr[int(i)])) for i in order]\n"
+                    ),
+                    "solution_explanation": (
+                        "`np.argsort(-arr, kind='mergesort')` возвращает устойчивую перестановку индексов по убыванию — "
+                        "этот же паттерн используется в ML/NLP для выбора топ-k вероятных классов и ближайших документов."
+                    ),
+                    "hints": [
+                        "Проверьте `if len(names) != len(prices) or k <= 0: raise ValueError(...)`.",
+                        "Используйте `order = np.argsort(-arr, kind='mergesort')[:k]`.",
+                        "Преобразуйте элемент `arr[i]` в обычный `float(...)` для чистых кортежей Python.",
+                    ],
+                    "public_tests": (
+                        "res = top_k_products(['мышь', 'ноутбук', 'клавиатура'], [1500, 65000, 4200], 2)\n"
+                        "assert res == [('ноутбук', 65000.0), ('клавиатура', 4200.0)]\n"
+                    ),
+                    "hidden_tests": (
+                        "assert top_k_products(['a', 'b'], [100, 100], 5) == [('a', 100.0), ('b', 100.0)]\n"
+                        "assert top_k_products([], [], 2) == []\n"
+                        "for args in [(['a'], [1, 2], 1), (['a'], [1], 0)]:\n"
+                        "    try:\n"
+                        "        top_k_products(*args)\n"
+                        "        raise AssertionError('Ожидалось ValueError')\n"
+                        "    except ValueError:\n"
+                        "        pass\n"
+                    ),
+                },
+                {
+                    "id": "m01_q3",
+                    "type": "quiz",
+                    "quiz_kind": "bugfix",
+                    "question": "Что выведет этот фрагмент кода и почему?",
+                    "code_snippet": (
+                        "nums = [5, 2, 9, 1]\n"
+                        "sorted_nums = nums.sort()\n"
+                        "print(sorted_nums)\n"
+                    ),
+                    "options": [
+                        "`None` — метод `list.sort()` сортирует список `nums` на месте и возвращает `None`; для нового списка нужно писать `sorted(nums)`",
+                        "`[1, 2, 5, 9]` — метод `.sort()` всегда возвращает отсортированную копию",
+                        "`[5, 2, 9, 1]` — сортировка не сработает без аргумента `key`",
+                        "`TypeError` — списки целых чисел нельзя сортировать методом `.sort()`",
+                    ],
+                    "correct_index": 0,
+                    "explanation": (
+                        "По соглашению Python методы, изменяющие коллекцию на месте (`list.sort()`, `list.append()`, `list.reverse()`), "
+                        "всегда возвращают `None`. Поэтому после `sorted_nums = nums.sort()` сам список `nums` стал `[1, 2, 5, 9]`, а переменная `sorted_nums` равна `None`."
+                    ),
+                },
+            ],
+        },
+        {
+            "id": "m01_l03",
+            "title": "1.3 Циклы for/while, кортежи, словари и множества",
             "subtitle": "Как перебирать данные в циклах, работать со срезами, распаковкой и хэш-таблицами O(1)",
             "duration_min": 40,
             "is_advanced": False,
-            "prerequisites": ["m01_l01"],
+            "prerequisites": ["m01_l02"],
             "edu_llm_mode": False,
             "goal": (
                 "Уверенно писать циклы `for` и `while`, выбирать правильную коллекцию (`list`, `tuple`, `dict`, `set`, `deque`, `Counter`), "
@@ -764,12 +1332,12 @@ MODULE = {
             ],
         },
         {
-            "id": "m01_l03",
-            "title": "1.3 Файлы, кодировки UTF-8/CP1251, нормализация Unicode и исключения",
+            "id": "m01_l04",
+            "title": "1.4 Файлы, кодировки UTF-8/CP1251, нормализация Unicode и исключения",
             "subtitle": "Сэндвич Unicode, контекстный менеджер with open() и надёжный перехват ошибок try/except",
             "duration_min": 35,
             "is_advanced": False,
-            "prerequisites": ["m01_l02"],
+            "prerequisites": ["m01_l03"],
             "edu_llm_mode": False,
             "goal": (
                 "Различать `str` и `bytes`, читать и записывать файлы через `pathlib.Path` и `with open(..., encoding='utf-8')`, "
@@ -1062,12 +1630,12 @@ MODULE = {
             ],
         },
         {
-            "id": "m01_l04",
-            "title": "1.4 Модули, аннотации типов и тестирование в pytest",
+            "id": "m01_l05",
+            "title": "1.5 Модули, аннотации типов и тестирование в pytest",
             "subtitle": "Как структурировать проект, писать type hints Python 3.12 и проверять код автотестами",
             "duration_min": 30,
             "is_advanced": False,
-            "prerequisites": ["m01_l03"],
+            "prerequisites": ["m01_l04"],
             "edu_llm_mode": False,
             "goal": (
                 "Разбивать код на модули с `if __name__ == '__main__':`, добавлять аннотации типов Python 3.12 "
